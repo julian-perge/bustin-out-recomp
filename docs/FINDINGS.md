@@ -1327,3 +1327,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: `uv run python -m bodecomp.match` and a count over `build/target/units` and `config/functions.csv` (2026-12-01), test test_thunk_of_a_class_with_a_scaffold_line_is_compared_by_its_jump_target
 - Evidence: 752 units start with `2B 49 FC` (`sub ecx,[ecx-4]`) and end in a jump: 344 with the jump next, 380 with `add ecx,imm32`, 1 with `add ecx,imm8`, 22 with `sub ecx,imm8` and 5 with `sub ecx,imm32` before it. This count replaces the 652 of issue #1, which did not count every form. The thunks jump to 355 functions: 56 are `matched`, 16 are `parked` and 283 have no claim. A function can have thunks in up to 3 classes. With the scaffold line of ADR-0024, 11 sources in `src/game/auto` that used `struct S : A, virtual B` each got one `matched` thunk row with the detail `by its jump target`, so 22 of the 56 have a matched thunk row. The other thunks of those functions did not match the thunk of the placeholder class. 34 of the 56 had no thunk row. 25 are in `src/game/trivial`, where each source is a free function with no class, and they keep their rows. 9 are in `src/game/auto` and use a plain struct, most with a cast such as `(char*)this - 0x68`: 0x001A85A0, 0x001AE4F0, 0x001AE520, 0x001AE820, 0x001AEF90, 0x001B6550, 0x001E4040, 0x001E4090 and 0x001E40C0. The rule of ADR-0024 gives them `nonmatching`, so they are parked as `source shape` and their sources are kept. The check by jump target compares the thunk bytes and the jump, and no vtable, so the layouts of the placeholder classes stay guesses apart from the offsets in the function and the thunk (F-0168, F-0181).
 - Revisit when: a matcher writes the 9 parked functions as overrides in a class with a virtual base, or the classes get real layouts (issue #1).
+
+## F-0191 0x00149BF0 matches with a ternary or a plain if, and fails with an early return of zero
+- Status: confirmed
+- Addresses: 0x00149BF0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 3 batch 3, 2026-12-01)
+- Evidence: Ghidra shows `test ax,ax`, a jump, then `movzx`, two `lea` and `ret 4`, with `xor eax,eax; ret 4` for zero. `return i ? &table[i] : 0;` and `if (i) return &table[i]; return 0;` both score 100.0. `if (i == 0) return 0; return &table[i];` scores 36.4. The matcher reported that only `!= 0` matches. The reviewer's compile showed that this claim is wrong.
+- Revisit when: another function shows two equal forms that compile differently.
+
+## F-0192 0x00165D80 is a __stdcall copy of a 16-byte value with an unused third argument
+- Status: confirmed
+- Addresses: 0x00165D80
+- Checked: ghidra-mcp disassembly (`ret 0xC`) and test `bodecomp.match` (night 3 batch 3, 2026-12-01)
+- Evidence: `void __stdcall f(Vec4* dst, const Vec4* src, int unused) { *dst = *src; }` scores 100.0. The two-argument form scores 97.0, and a form with the unused argument first scores 93.9. What the third argument is stays unknown, because no caller was read.
+- Revisit when: a caller shows the third argument.
