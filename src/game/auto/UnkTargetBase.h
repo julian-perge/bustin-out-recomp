@@ -122,7 +122,12 @@ public:
     virtual void FUN_00145900();
     virtual void FUN_00145940(int a1);
 
-    char unk44[0xF4 - 0x44];
+    char unk44[0x58 - 0x44];
+    int unk58;
+    int unk5C;
+    int unk60;
+    int unk64;
+    char unk68[0xF4 - 0x68];
 };
 
 // The vtable of Unk802A2AC0 is at 0x002E38F4 and has 3 slots.
