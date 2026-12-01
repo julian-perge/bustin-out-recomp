@@ -1355,3 +1355,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly of 0x0010E3D0 and 0x0010E400, and test `bodecomp.match try` with five forms on 0x0010E3D0 (night 4 batch 1, 2026-12-01)
 - Evidence: The code is `call [ecx*4+0x30A1D8]` with `ecx = [eax] & 0x7FFF`, then `mov eax,[esi]; add esp,4; dec eax; mov [esi],eax`. The units hold no relocation for the table address. The forms `--top`, `top = top - 1`, `top--` and `top += -1` all score 79.4 with the first difference at +0x18, the reload. A save-to-local form scores 75.0. A named extern array scores 67.6, because no symbol exists at 0x0030A1D8. The other two functions were not disassembled in Ghidra.
 - Next: name the table at 0x0030A1D8 with Ghidra evidence, then retry with an extern array and check whether the reload stays (compare F-0076).
+
+## F-0195 0x001FE500 is a constructor that Ghidra has no function for
+- Status: open
+- Addresses: 0x001FE4F0, 0x001FE500
+- Checked: ghidra-mcp and test `bodecomp.match try` (night 4 batch 2, 2026-12-01)
+- Evidence: disassemble_function at 0x001FE500 fails. read_memory shows 17 bytes there, `MOV EAX,ECX; MOV ECX,[ESP+4]; MOV [EAX],ECX; MOV [EAX+4],0; RET 4`, then CC padding to 0x001FE520. 0x001FE4F0 ends in RET at 0x001FE4FF, so 0x001FE500 is not inside another function. Xrefs to 0x001FE500 are empty. The unit is 34 bytes and the matcher builds 16, which scores 47.1. A second struct with the constructor `T(int x) { a = x; b = 0; }` gives "no target unit starts here", and two overloads in one struct give "2 compiled symbols".
+- Next: a task with the ghidra-writer label creates a function at 0x001FE500 (tools/create-functions.sh, server stopped). Then retry both constructors.
+
+## F-0196 Null-guarded loads match in one form, and a constructor is not a plain member function
+- Status: confirmed
+- Addresses: 0x00194CF0, 0x001A5F40, 0x001A5F70, 0x001B0F10
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 2, 2026-12-01)
+- Evidence: For 0x00194CF0, `p = flag ? items : 0; return p[i];` scores 100.0, and `if (flag) return items[i]; return ((unsigned short*)0)[i];` scores 73.5. For 0x001A5F40 and 0x001A5F70, `if (!it) return 0; return it->unk4;` scores 100.0, and `return it ? it->unk4 : 0;` scores 75.0. For 0x001B0F10, a constructor taking two const pointers scores 100.0 and a plain member function scores 5.9, because it lacks `MOV EAX,ECX`.
+- Revisit when: never.
