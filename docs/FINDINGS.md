@@ -1274,9 +1274,9 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 
 ## F-0183 The 31-byte dword fill loops return the advanced destination pointer
 - Status: confirmed
-- Addresses: 0x00011BF0, 0x0004AB70, 0x0004AB90, 0x00079820, 0x00082BD0, 0x000B17D0, 0x000BB360, 0x000BFC40, 0x000D6590, 0x000D65F0, 0x000D6930, 0x000DF8D0, 0x000F4F00, 0x0018F790, 0x0018F7E0, 0x0018F800, 0x0018F9A0, 0x00190B40
-- Checked: ghidra-mcp disassemble_function, test `bodecomp.match`, and the reviewer's scratch compiles of 0x00011BF0 and 0x000DF8D0 (night batches 40 and 41, 2026-12-01)
-- Evidence: All 18 match as a free `__cdecl` function `int* f(int* dest, unsigned int count, const int& value)` that loops while `count > 0` and returns `dest`. The `void` form is also 31 bytes, but it has `jbe` before the load of `dest`. At the one call site of 0x000BFC40 (0x000BFBCA) the caller overwrites EAX after the call, so the return type rests on the bytes of the function. That these are copies of one library template is a guess, and the `int` element type is a placeholder.
+- Addresses: 0x00011BF0, 0x0004AB70, 0x0004AB90, 0x00079820, 0x00082BD0, 0x000B17D0, 0x000BB360, 0x000BFC40, 0x000D6590, 0x000D65F0, 0x000D6930, 0x000DF8D0, 0x000F4F00, 0x0018F790, 0x0018F7E0, 0x0018F800, 0x0018F9A0, 0x00190B40, 0x0019AB70, 0x001A0060, 0x001C2A30, 0x001F5EE0, 0x001F5F00, 0x001F8FD0, 0x001F8FF0
+- Checked: ghidra-mcp disassemble_function, test `bodecomp.match`, and the reviewer's scratch compiles of 0x00011BF0 and 0x000DF8D0 (night batches 40 to 42, 2026-12-01)
+- Evidence: All 25 match as a free `__cdecl` function `int* f(int* dest, unsigned int count, const int& value)` that loops while `count > 0` and returns `dest`. The `void` form is also 31 bytes, but it has `jbe` before the load of `dest`. At the one call site of 0x000BFC40 (0x000BFBCA) the caller overwrites EAX after the call, so the return type rests on the bytes of the function. That these are copies of one library template is a guess, and the `int` element type is a placeholder.
 - Revisit when: the element type or the template of these functions is identified.
 
 ## F-0184 0x000A29F0 needs an inline bool accessor, like the other F-0177 bit tests
@@ -1292,3 +1292,10 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 41, 2026-12-01)
 - Evidence: Ghidra has no function at or containing 0x00144FA0, 0x00155420, 0x0015FF90 or 0x001645B0. The first three have no references, and each holds `8b5104 8b442404 8910 894104 c20400`, then `cc`. That each is a separate function rests on the bytes and the padding. 0x001645B0 holds `8b442408 c60001 b801000000 c20800`, then `cc`, and has one DATA reference from 0x002EEB0C, in a run of code pointers after 0x002EEB08, which refers to 0x001645A0. The four first functions are parked as `unclassified` at 51.6%. This is the pattern of F-0078.
 - Next: with the Ghidra writer, create the four functions, regenerate the units, remove the park lines and match them.
+
+## F-0186 0x001C79D0 and 0x001C79F0 are second bodies where Ghidra has no function
+- Status: open
+- Addresses: 0x001C79C0, 0x001C79D0, 0x001C79E0, 0x001C79F0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 42, 2026-12-01)
+- Evidence: The Ghidra functions at 0x001C79C0 and 0x001C79E0 each end in `ret` at +0xF, and each unit has a second body at +0x10. Ghidra has no function there and returns no reference to any of the four addresses, so that the second bodies are separate functions rests on the bytes and the padding. Each second body tests bit 0 of a flag byte and returns a 16-bit field or 11. The reviewer's plain `if`/`return` form of the first body builds 17 bytes with two return paths, but the target loads AX with 3 before the branch. The parked sources score 12.9 and 16.1. This is the pattern of F-0078.
+- Next: with the Ghidra writer, create functions at 0x001C79D0 and 0x001C79F0, regenerate the units, then try other source forms for the first bodies and match all four.
