@@ -1411,3 +1411,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 4, 2026-12-01)
 - Evidence: For 0x000F5180, a pointer loop with a local `v = *p; if (v == n) return v;` scores 100.0. Without the local, `*p == n` with `return *p` scores 13.5, `return n` scores 22.9 and a while loop scores 12.2. A list walk that loads `S_Item* i = n->m_item` first matches 0x001246D0, and the bare form scores 67.5. A deque step needs `T** n = m_node - 1; m_node = n; m_first = *n;` (0x000F5290). For 0x001DB740, `new (dst) S(*src);` with a local `operator new(unsigned, void*)` scores 100.0, like `if (dst) *dst = *src;`. The same placement-new form scores 77.1 for the 0x001F0020 loop, where only the hand-written check matches.
 - Revisit when: a counterexample appears in another function.
+
+## F-0203 Five units hold a tail function that Ghidra lacks, and score 88.9 or 44.4
+- Status: open
+- Addresses: 0x000D6770, 0x000D6790, 0x000D97F0, 0x000D9810, 0x000DE9C0, 0x000DE9E0, 0x000DEBE0, 0x000DEBF0, 0x000DEC00
+- Checked: ghidra-mcp read_memory and get_xrefs_to by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: 0x000D6770 is 32 bytes ending in `c2 04 00`, followed by `8d 41 20 c3` (`lea eax,[ecx+0x20]; ret`) at 0x000D6790. disassemble_function at 0x000D6790 finds no function, and get_xrefs_to gives one data reference from 0x002E9434. 0x000D97F0 is followed by `8b 41 44 c3` at 0x000D9810, 0x000DE9C0 by `8b 41 30 c3` at 0x000DE9E0, and 0x000DEBE0 by two 16-byte call stubs and `8a 41 58 c3` at 0x000DEC00. The match compares the function's own symbol with the whole unit, so 32 of 36 bytes match and the missing 4 are the tail. The batch sources define the tails with no address comment.
+- Next: a task with the ghidra-writer label creates the five functions (tools/create-functions.sh, server stopped; compare F-0195). Then add address comments to the tails and expect 100.0.
+
+## F-0204 0x0010BC00 is parked with a worse form than a pointer do-while, and 0x00035A40 stays at 13.9
+- Status: open
+- Addresses: 0x0010BC00, 0x0010BBE0, 0x00035A40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: The original of 0x0010BC00 loops with `add eax,0x114` and ends with `inc dword [ecx+0x4500]`, the member of F-0123. The parked indexed form scores 9.4. A do-while with a `(char*)p + 0x114` step scores 28.2, and a pointer for loop with `p++` scores 17.9. The reviewer's form is in /home/jules/tmp/2026-12-01-review-b5/g10bc.cpp. For 0x00035A40 the original keeps a separate `and [eax+4],0xfffffff0` store that four bitfield forms and a plain-int form fold into one.
+- Next: settle F-0123 with a build at other flags, and print the first difference of each unclassified park.
+
+## F-0205 0x00120E70 scores 86.1 in each form, so the source does not settle F-0123
+- Status: open
+- Addresses: 0x00120E70
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: The original has `mov esi,[edi+0x3b8]; dec esi`, then `rep movsd` over 8 dwords. `m_items[--m_3b8]` and a separate `m_3b8--` score 27.8. An unsigned member and argument score 86.1, the same as the kept form.
+- Next: compile at other flags, as F-0123 says.
+
+## F-0206 Five small shapes of night 4 batch 5 need one specific form
+- Status: confirmed
+- Addresses: 0x00129640, 0x000E0640, 0x002131F0, 0x00078C40, 0x00147690
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: 0x00129640 needs a `V(float)` constructor, and plain member stores build 16 of 36 bytes and score 0.0. 0x000E0640 without the local `E* e = *it` scores 66.7. 0x002131F0 without `int t = m_3` scores 14.3. 0x00078C40 as `return a && b && ...` scores 69.2 and matches only as `if (...) return true; return false;`. 0x00147690 has a draft in src/m0 that the tool skips, so batch 5 holds its own copy of the source.
+- Revisit when: never.
