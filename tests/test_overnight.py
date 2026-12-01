@@ -225,6 +225,34 @@ def test_status_counts_merged_batches_and_new_matches(repo, capsys):
     assert "ghidra-mcp: up" in out
 
 
+def commit_on(repo, branch, name, minutes):
+    git(repo, "switch", "-q", branch)
+    (repo / name).write_text(name)
+    git(repo, "add", name)
+    git(repo, "commit", "-q", "-m", name, when=T0 + timedelta(minutes=minutes))
+
+
+def merge_into_run(repo, branch, minutes):
+    git(repo, "switch", "-q", "match/night-2026-11-25")
+    when = T0 + timedelta(minutes=minutes)
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge", branch, when=when)
+
+
+def test_status_counts_a_batch_that_is_merged_twice_once(repo, capsys):
+    m, clock, _ = started(repo, capsys)
+    git(repo, "branch", "batch-1")
+    commit_on(repo, "batch-1", "match-1", 1)
+    merge_into_run(repo, "batch-1", 2)
+    commit_on(repo, "batch-1", "park-1", 3)
+    merge_into_run(repo, "batch-1", 4)
+    assert "batches merged: 1" in status_at(capsys, m, clock, 5)
+    commit_on(repo, "match/night-2026-11-25", "results-row", 6)
+    git(repo, "branch", "batch-2")
+    commit_on(repo, "batch-2", "match-2", 7)
+    merge_into_run(repo, "batch-2", 8)
+    assert "batches merged: 2" in status_at(capsys, m, clock, 10)
+
+
 def test_status_appends_one_row_per_call_to_the_log(repo, capsys):
     m, clock, _ = started(repo, capsys)
     status_at(capsys, m, clock, 60)

@@ -137,6 +137,8 @@ Then `uv run python -m bodecomp.match --check` passes in the worktree. The first
 
 The matcher writes one line to `$wt/build/batch-state.txt` after each function: the address and the state (`matched`, `nonmatching` with the score, or `parked` with the blocker class). The lead reads the file when the matcher is cut off (an API error, a stall or its turn limit), and in any case before it removes the worktree. A function of the batch with no line, or with a `nonmatching` line, is still open. The lines are the matcher's own report, so `bodecomp.match` still decides whether a function is `matched`.
 
+Before the lead commits in the worktree or merges the batch branch, `git -C "$wt" branch --show-current` must print the batch branch. When it prints nothing, the HEAD is detached. When `git -C "$wt" merge-base --is-ancestor <batch branch> HEAD` then passes, `git -C "$wt" switch -C <batch branch>` puts the branch back and keeps the commits. When it fails, write a `USER:` line in a run, or ask the user, and do not merge the batch.
+
 ## An unattended run
 
 An unattended run is one session that runs matcher batches for a set number of hours while nobody is at the desk ([ADR-0023](adr/0023-unattended-run.md)). It is not a stage of `docs/agents/workflow.md`. The lead reads this section at the start, and again after each compaction.
@@ -162,7 +164,7 @@ The lead writes `build/overnight/journal.md`: one line per batch (functions give
 ### The loop
 
 1. `preflight`. When it fails, fix only what this section lets you fix (start the server with `tools/ghidra-mcp-headless.sh`), and run it once more. When it still fails, run `finish` and stop.
-2. `start 8h`.
+2. `start <limit>`, with the limit that the prompt gives, such as `8h`.
 3. Run `status` and print its output in full. When it prints `wrap up` or `remaining: 0m`, go to step 4. Otherwise run one batch, as the rules below say, and repeat step 3.
 4. Run `finish` and print its output in full. Put the journal in the body of the pull request.
 

@@ -123,6 +123,7 @@ Before anything else:
 
 Rules for the session:
 
+- Do not change what the batch worktree has checked out: no `git checkout`, `git switch`, `git reset` or `git stash` there. To read another commit, use `git show` or `git diff`. On a detached HEAD, a later commit of the lead is not on the batch branch, so the merge misses it. Compile another source form in a scratch folder.
 - Do not run `bodecomp.sync apply` or `export`, `tools/rebuild-ghidra.sh` or `tools/delink.sh`, and do not send HTTP requests to port 8089. Ghidra writes go through the namer (F-0025).
 - Pass `program="default.xbe"` to every ghidra-mcp tool call; the headless server opens no program (F-0024).
 

@@ -2,7 +2,7 @@
 
 Two drafts. Prompt A is for the repo after the tasks of [10-overnight-design.md](10-overnight-design.md), section 5, rows 1 to 4. Prompt B needs no change to the repo and has known gaps. Neither was run. The rehearsal of R10 is the test.
 
-Both are one `/goal` command. `/goal` starts the first turn with the condition as the instruction, so no second prompt is needed ([09-claude-code.md](09-claude-code.md), section 2). The limit for a condition is 4,000 characters. Prompt A has 2588 and prompt B has 3770 (Computed, without the `/goal` word).
+Both are one `/goal` command. `/goal` starts the first turn with the condition as the instruction, so no second prompt is needed ([09-claude-code.md](09-claude-code.md), section 2). The limit for a condition is 4,000 characters. Prompt A has 2612 and prompt B has 3770 (Computed, without the `/goal` word).
 
 ## How to start
 
@@ -10,7 +10,7 @@ Both are one `/goal` command. `/goal` starts the first turn with the condition a
     cd ~/code/bustin-out-recomp
     claude --permission-mode auto --settings config/overnight-settings.json
 
-Then paste the prompt. For prompt B, leave out `--settings`: the file does not exist yet. Change `8 hours`, `8h`, `480` and `410` for another length (410 is 85 percent of 480).
+Then paste the prompt. For prompt B, leave out `--settings`: the file does not exist yet. For another length, change only `8h` in step 2 of prompt A. In prompt B, change `8 hours`, `480` and `410` (410 is 85 percent of 480).
 
 Before the night: the Ghidra project must be fresh. On 2026-11-24 the session hook prints "function starts changed, run tools/rebuild-ghidra.sh" and "ghidra-mcp: down". With that state both prompts stop in their first check, which is the intended result.
 
@@ -30,7 +30,7 @@ Before the night: the Ghidra project must be fresh. On 2026-11-24 the session ho
 
 ## Prompt A (after R1 to R9 are built)
 
-    /goal Work unattended for 8 hours on matcher batches, as docs/WORKFLOW.md ("An unattended run") and ADR-0023 say. Read that section first, and read it again after each compaction.
+    /goal Work unattended on matcher batches until the time limit of step 2 ends, as docs/WORKFLOW.md ("An unattended run") and ADR-0023 say. Read that section first, and read it again after each compaction.
 
     Nobody will answer a question or grant a permission during this run. Never end a turn with a question. For a choice that the documents do not decide, take the option that changes less and write a "GUESS:" line in build/overnight/journal.md. For a thing that only the user can do, write a "USER:" line there and continue with other work.
 
