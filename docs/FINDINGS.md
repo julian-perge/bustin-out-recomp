@@ -1509,3 +1509,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (three forms) and the reviewer (seven forms) (night 4 batch 8, 2026-12-01)
 - Evidence: Each function is 37 bytes: `mov eax,[ecx-0x5ec]; mov edx,[eax+0xc]; mov eax,[edx+ecx-0x5ec]; lea ecx,[...]; call [eax+0xc0]` (0xB8 in the second), then `neg al; sbb eax,eax; add eax,1`. So this is a non-virtual base at +0x5EC of a class with virtual bases, and vbtable entry 0xC selects the third virtual base. The layout `P : virtual A, B, C { char pad[0x5e8]; }; Y : P, X` gives the offset and the table read. The target has no null test on this, and every form keeps it. A reference downcast builds 38 bytes against 37. Ten forms score 0 to 8.1. The function has one caller, 0x001E4263.
 - Next: read the assembly of the built object to find the extra byte, and try a free function with a Y reference parameter.
+
+## F-0217 F-0101 lists 0x00124810 as matched in src/game/auto, and it had no definition and no row
+- Status: confirmed
+- Addresses: 0x00124810
+- Checked: ghidra-mcp disassembly, git show 9102aa0 and the match row, by the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: Commit 9102aa0 added only the declaration `UnkTargetBase::FUN_00124810()` to UnkTargetBase.h and a call from 0x000AF6F0. No source in src/game/auto defines it, and config/functions.csv had no row. The first definition and the first matched row (100.0) come from src/game/night4b9/124810.cpp. The original walks a list at +4 and calls slot 14 ([edx+0x38]) for each node, and reads the next pointer before the call. The new source declares its own Base_00124810 class and not the header class.
+- Revisit when: the header class gets a definition.
+
+## F-0218 0x001A3250 and 0x001B5440 match with sources that the reviewer failed
+- Status: open
+- Addresses: 0x001A3250, 0x001B5440
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: 0x001A3250 stores at [ecx+edx*2+0x2e4] and [ecx+edx*2+0x332]. The batch wrote `b[i - 0x25 + 0x25 + (0x332 - 0x2e4 - 0x4a) / 2] = v`, which is arithmetic that steers the compiler. The plain form `unsigned short a[0x27]; unsigned short b[8];` with `a[i] = v` and `b[i] = v` scores 100.0. 0x001B5440 reads a vbptr at [ecx+4], then [vbptr+0xc], then [a+4] and [+8], loads at base+0x20 and stores at base+0x30+[ptr+4]. The source is untyped char* arithmetic through int** casts. A class with virtual bases may match, as in F-0211, but no class form was compiled. The lead parked both functions as source shape and kept the sources.
+- Next: rewrite 0x001A3250 in the plain two-array form and claim it. Try a class with three virtual bases for 0x001B5440.
+
+## F-0219 0x0010F510, 0x0010F570, 0x00121BC0 and 0x00191090 keep their scores in more forms
+- Status: open
+- Addresses: 0x0010F510, 0x0010F570, 0x00121BC0, 0x00191090
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: The original of 0x0010F510 and 0x0010F570 does `and dword [eax],0xffff7fff` and `or dword [eax],0x80000000`. Bitfields, a union with a short pair, raw masks and `unsigned short*` stores give `and byte [eax+1],0x7f` and `or byte [eax+3],0x80`, and score 57.9. A volatile member scores 48.8. This is the family of F-0212. The original of 0x00121BC0 does `mov ecx,[eax+8]; add ecx,1; mov [eax+8],ecx`, and ten forms (`n++`, `n = n + 1`, `+=`, a temporary, a helper, an unsigned member) give `add dword [eax+8],1` and score 50.0. The original of 0x00191090 computes the element address with `lea edx,[edx+eax*4-4]` before a word store, and every form folds it and scores 21.1 (a pointer-arithmetic form 13.2).
+- Next: find the declaration that keeps the dword read-modify-write, or settle F-0123.
