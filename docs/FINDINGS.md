@@ -1247,9 +1247,9 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 ## F-0179 0x001B0230 gives the target instructions with the member read directly in the loop test
 - Status: confirmed
 - Addresses: 0x001B0230
-- Checked: ghidra-mcp disassemble_function, and the reviewer's scratch compile with the `bodecomp.match` flags, compared by objdump instructions (night batch 5, 2026-12-01). Not checked with `bodecomp.match`.
+- Checked: ghidra-mcp disassemble_function, and the reviewer's scratch compile with the `bodecomp.match` flags, compared by objdump instructions (night batch 5, 2026-12-01). Test `bodecomp.match` (night batch 40, 2026-12-01): `src/game/auto/001B0230.cpp` is matched at 100.0, and the reviewer compiled both forms again and compared the bytes.
 - Evidence: `if (mask) { unsigned bit = 1; while ((mask & bit) != bit) bit <<= 1; return bit; } return 0;` gives the target instructions. A form with an inline `HasAll(value, bit)` helper and a local copy of `mask` gives `mov edx,eax; and edx,ecx` where the target has `mov edx,ecx; and edx,eax`. The two changes were not tested separately. The batch's register-tie park was wrong, so the claim was removed.
-- Next: add the direct form in a later batch and check it with `bodecomp.match`.
+- Revisit when: the type of the member is identified.
 
 ## F-0180 The unit of 0x001F0B80 holds a second body at 0x001F0B90 where Ghidra has no function
 - Status: open
@@ -1271,3 +1271,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match`, and the reviewer's scratch compile (night batch 5, 2026-12-01)
 - Evidence: `if (type == 1 || type == 7 || type == 8 || type == 9) return true; return false;` matches. A direct return of the `||` expression as `bool` gives `xor eax,eax` and `mov eax,1` where the target has `xor al,al` and `mov al,1`. A `switch` scored 40.0%.
 - Revisit when: a more natural form gives the same bytes.
+
+## F-0183 Eleven 31-byte dword fill loops return the advanced destination pointer
+- Status: confirmed
+- Addresses: 0x00011BF0, 0x0004AB70, 0x0004AB90, 0x00079820, 0x00082BD0, 0x000B17D0, 0x000BB360, 0x000BFC40, 0x000D6590, 0x000D65F0, 0x000D6930
+- Checked: ghidra-mcp disassemble_function, test `bodecomp.match`, and the reviewer's scratch compile of 0x00011BF0 (night batch 40, 2026-12-01)
+- Evidence: All 11 match as a free `__cdecl` function `int* f(int* dest, unsigned int count, const int& value)` that loops while `count > 0` and returns `dest`. The `void` form is also 31 bytes, but it has `jbe` before the load of `dest`. At the one call site of 0x000BFC40 (0x000BFBCA) the caller overwrites EAX after the call, so the return type rests on the bytes of the function. That these are copies of one library template is a guess, and the `int` element type is a placeholder.
+- Revisit when: the element type or the template of these functions is identified.
+
+## F-0184 0x000A29F0 needs an inline bool accessor, like the other F-0177 bit tests
+- Status: confirmed
+- Addresses: 0x000A29F0, 0x000A2A10, 0x002E727C, 0x002E7280
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, test `bodecomp.match`, and the reviewer's scratch compiles (night batch 40, 2026-12-01)
+- Evidence: An inline `bool Flag(int i)` that tests `(flags >> i) & 1` gives the original bytes, and so do one-bit fields that inline `bool` accessors read. An `int Flag(int i)`, direct shift-and-mask expressions and direct bit-field reads give a 23-byte body. The matching source has a polymorphic first base and calls slot 2 of a second base at +0x7C. With a first base that is not polymorphic, the body is 27 bytes, reads +0x20 and does not adjust `this`. 0x002E727C holds 0x000A2A10 and 0x002E7280 holds 0x000A29F0. That one class owns both is a guess.
+- Revisit when: the classes get real layouts.
