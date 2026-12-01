@@ -10,6 +10,7 @@ struct E_0017D2A0
 };
 
 // 0x0017D2A0
+// parked: source shape
 void FUN_0017d2a0(E_0017D2A0* p, int n)
 {
     if (n)
