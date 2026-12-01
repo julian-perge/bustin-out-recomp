@@ -112,6 +112,7 @@ address	kind	size	name	tier	evidence
 0x00011F20	function	380	FUN_00011f20	auto	
 0x000120A0	function	11	FUN_000120a0	auto	
 0x000120B0	function	16	FUN_000120b0	auto	
+0x000120C0	function	11	FUN_000120c0	auto	
 0x000120D0	function	11	FUN_000120d0	auto	
 0x000120E0	function	237	FUN_000120e0	auto	
 0x000121D0	function	1	FUN_000121d0	auto	
@@ -8417,6 +8418,7 @@ address	kind	size	name	tier	evidence
 0x0014B3D0	function	160	FUN_0014b3d0	auto	
 0x0014B470	function	24	FUN_0014b470	auto	
 0x0014B490	function	16	FUN_0014b490	auto	
+0x0014B4A0	function	10	FUN_0014b4a0	auto	
 0x0014B4B0	function	139	FUN_0014b4b0	auto	
 0x0014B540	function	35	FUN_0014b540	auto	
 0x0014B570	function	271	FUN_0014b570	auto	
@@ -12322,6 +12324,7 @@ address	kind	size	name	tier	evidence
 0x001A5D70	function	25	FUN_001a5d70	auto	
 0x001A5D90	function	26	FUN_001a5d90	auto	
 0x001A5DB0	function	16	FUN_001a5db0	auto	
+0x001A5DC0	function	11	FUN_001a5dc0	auto	
 0x001A5DD0	function	238	FUN_001a5dd0	auto	
 0x001A5F00	function	56	FUN_001a5f00	auto	
 0x001A5F40	function	34	FUN_001a5f40	auto	
@@ -12384,6 +12387,7 @@ address	kind	size	name	tier	evidence
 0x001A6DF0	function	11	FUN_001a6df0	auto	
 0x001A6E00	function	10	FUN_001a6e00	auto	
 0x001A6E10	function	16	FUN_001a6e10	auto	
+0x001A6E20	function	10	FUN_001a6e20	auto	
 0x001A6E30	function	6	FUN_001a6e30	auto	
 0x001A6E40	function	6	FUN_001a6e40	auto	
 0x001A6E50	function	6	FUN_001a6e50	auto	
