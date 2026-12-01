@@ -1299,3 +1299,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 42, 2026-12-01)
 - Evidence: The Ghidra functions at 0x001C79C0 and 0x001C79E0 each end in `ret` at +0xF, and each unit has a second body at +0x10. Ghidra has no function there and returns no reference to any of the four addresses, so that the second bodies are separate functions rests on the bytes and the padding. Each second body tests bit 0 of a flag byte and returns a 16-bit field or 11. The reviewer's plain `if`/`return` form of the first body builds 17 bytes with two return paths, but the target loads AX with 3 before the branch. The parked sources score 12.9 and 16.1. This is the pattern of F-0078.
 - Next: with the Ghidra writer, create functions at 0x001C79D0 and 0x001C79F0, regenerate the units, then try other source forms for the first bodies and match all four.
+
+## F-0187 0x001A0B40 and 0x001A32F0 are second bodies that a data reference reaches, and Ghidra has no function
+- Status: open
+- Addresses: 0x001A0B30, 0x001A0B40, 0x001A32E0, 0x001A32F0, 0x002F1778, 0x002F1748
+- Checked: matcher's ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 44, 2026-12-01). The reviewer did not check this in Ghidra.
+- Evidence: Ghidra has no function at 0x001A0B40 or 0x001A32F0, and each has one DATA reference, from 0x002F1778 and 0x002F1748. That these are vtable slots is a guess, because nobody read the vtable. Each first body returns `(last - first) >> 2` over a pointer pair, and each second body returns the element of the same array at the index in `[esp+4]` with `ret 4`. The first bodies are parked as `unclassified` at 50.0% because each unit holds both bodies. This is the pattern of F-0078 and F-0185.
+- Next: with the Ghidra writer, create functions at 0x001A0B40 and 0x001A32F0, regenerate the units, remove the park lines and match all four.
+
+## F-0188 A bare extern declaration of sqrt or strcpy gives the inline form
+- Status: confirmed
+- Addresses: 0x00013F30, 0x000337B0
+- Checked: test `bodecomp.match` (night batch 44, 2026-12-01)
+- Evidence: The build has no include path, so `math.h` and `string.h` fail with C1034. `extern "C" double __cdecl sqrt(double);` with `(float)sqrt(x*x+y*y+z*z)` matches 0x00013F30 (`fsqrt`). `extern "C" char* __cdecl strcpy(char*, const char*);` matches the inline copy loop of 0x000337B0. This extends F-0132.
+- Revisit when: an include path is added.
+
+## F-0189 A 12-byte struct returned by value matches the hidden-pointer getter with a user copy constructor
+- Status: confirmed
+- Addresses: 0x000187B0, 0x0008ACE0
+- Checked: test `bodecomp.match` (night batch 44, 2026-12-01), and the reviewer's scratch compile of 0x000187B0 with and without the constructor
+- Evidence: `V get() { return v; }` with a user `V(const V&)` that copies three int members matches both functions. The reviewer saw that removing the constructor changes the object (933 bytes against 686 in the reviewer's test file). The matcher reports that an out-pointer form is 29 bytes against 33 and scores 3.0%. The reviewer did not recompile that form, and did not compile 0x0008ACE0.
+- Revisit when: the struct gets a real type.
