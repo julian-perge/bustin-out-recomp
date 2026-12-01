@@ -158,18 +158,39 @@ def minutes_between(earlier: datetime, later: datetime) -> int:
     return max(0, int((later - earlier).total_seconds() // 60))
 
 
+def is_ancestor(m: Machine, commit: str, of: str) -> bool:
+    return m.run(["git", "merge-base", "--is-ancestor", commit, of])[0] == 0
+
+
 def merged_batches(m: Machine, run: dict) -> int:
     code, out, _ = m.run(
         [
             "git",
             "rev-list",
-            "--count",
             "--merges",
             "--first-parent",
+            "--reverse",
+            "--parents",
             f"{run['base']}..{run['branch']}",
         ]
     )
-    return int(out.strip()) if code == 0 and out.strip().isdigit() else 0
+    if code != 0:
+        return 0
+    batches = 0
+    last_merge = last_tip = None
+    for line in out.splitlines():
+        merge, _, tip, *_ = line.split()
+        # The lead can merge a batch branch again, such as after a later commit
+        # on it. That tip continues the last tip and does not hold the last
+        # merge. A new batch branches from the run branch, so it holds that merge.
+        again = (
+            last_tip is not None
+            and is_ancestor(m, last_tip, tip)
+            and not is_ancestor(m, last_merge, tip)
+        )
+        batches += not again
+        last_merge, last_tip = merge, tip
+    return batches
 
 
 def last_commit(m: Machine, branch: str) -> datetime | None:

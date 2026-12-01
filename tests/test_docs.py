@@ -306,6 +306,21 @@ def test_workflow_links_the_ignored_inputs_into_a_matcher_worktree():
         assert f'ln -s "$PWD/{path}" "$wt/{path}"' in section, path
 
 
+def test_the_batch_worktree_stays_on_the_batch_branch():
+    reviewer = read(".claude/agents/reviewer.md")
+    assert "Do not change what the batch worktree has checked out" in reviewer
+    workflow = read("docs/WORKFLOW.md")
+    part = workflow.split("### A matcher's worktree", 1)[1].split("\n## ", 1)[0]
+    assert 'git -C "$wt" branch --show-current` must print the batch branch' in part
+
+
+def test_prompt_a_states_the_run_length_only_in_the_start_command():
+    text = read("docs/research/11-overnight-prompt.md")
+    prompt = text.split("## Prompt A", 1)[1].split("\n## Prompt B", 1)[0]
+    assert re.findall(r"\b\d+ ?(?:h\b|hours?\b|minutes?\b)", prompt) == ["8h"]
+    assert 'bodecomp.overnight start 8h"' in prompt
+
+
 def gate_chain():
     return " && ".join(shlex.join(command) for command in GATE)
 
