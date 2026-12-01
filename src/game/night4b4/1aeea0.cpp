@@ -126,6 +126,6 @@ struct S_001AEEA0V{
     virtual unsigned int Flags();};
 struct C_001AEEA0{bool FUN_001aeea0();};
 // 0x001AEEA0
-// parked: integer width
+// parked: source shape
 bool C_001AEEA0::FUN_001aeea0()
-{ S_001AEEA0V* v = (S_001AEEA0V*)((char*)this + (*(int**)((char*)this - 0x150))[2] - 0x150); return (v->Flags() >> 2) & 1; }
+{ S_001AEEA0V* v = (S_001AEEA0V*)((char*)this + (*(int**)((char*)this - 0x150))[2] - 0x150); return v->Flags() & 4; }

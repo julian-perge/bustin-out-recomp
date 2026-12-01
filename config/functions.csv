@@ -2080,7 +2080,6 @@ address,status,source,score,detail
 0x001472D0,matched,src/game/auto/001472D0.cpp,100.0,
 0x001472F0,matched,src/game/auto/001472F0.cpp,100.0,
 0x00147600,matched,src/game/auto/00147600.cpp,100.0,
-0x00147690,matched,src/game/night4b4/147690.cpp,100.0,
 0x001476C0,matched,src/game/trivial/0014.cpp,100.0,
 0x001476D0,matched,src/game/auto/001476D0.cpp,100.0,
 0x00147760,matched,src/game/trivial/0014.cpp,100.0,
@@ -3146,7 +3145,7 @@ address,status,source,score,detail
 0x001AEAF0,parked,src/game/auto/001AEAF0.cpp,100.0,source shape
 0x001AEB40,parked,src/game/auto/001AEB40.cpp,100.0,source shape
 0x001AEE40,parked,src/game/auto/001AEE40.cpp,29.2,source shape
-0x001AEEA0,parked,src/game/night4b4/1aeea0.cpp,88.9,integer width
+0x001AEEA0,parked,src/game/night4b4/1aeea0.cpp,100.0,source shape
 0x001AEF90,parked,src/game/auto/001AEF90.cpp,100.0,source shape
 0x001AEFB0,matched,src/game/auto/001AEFC0.cpp,100.0,by its jump target
 0x001AEFC0,matched,src/game/auto/001AEFC0.cpp,100.0,
