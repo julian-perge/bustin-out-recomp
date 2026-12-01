@@ -58,7 +58,7 @@ At the end of a plan, also set unfinished `active` findings back to `open`. Reco
 
 - Tests: `uv run pytest -q`. Lint: `uv run ruff check .`
 - Names: `uv run python -m bodecomp.sync export|apply|check`
-- Matching: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`
+- Matching: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`, `uv run python -m bodecomp.match try FILE...`
 - Trivial functions: `uv run python -m bodecomp.trivial generate [--max-size N]`, `uv run python -m bodecomp.trivial shapes [N]`
 - Ghidra server: `tools/ghidra-mcp-headless.sh`. Rebuild: `tools/rebuild-ghidra.sh`. Delink: `tools/delink.sh`. Re-link: `uv run python -m bodecomp.relink`
 - Code outside functions: `uv run python -m bodecomp.gaps report|candidates|starts`, then `tools/create-functions.sh` (server stopped)

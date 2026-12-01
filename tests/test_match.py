@@ -20,6 +20,7 @@ from bodecomp.match import (
     scan_source,
     scope_path,
     settle_jumps,
+    try_sources,
 )
 from bodecomp.symbols import Entry, write_symbols
 from bodecomp.xbe import Xbe
@@ -313,6 +314,69 @@ def test_two_sources_claiming_one_address_is_a_problem(tmp_path):
     (root / "src/game/b.cpp").write_text("// 0x00011010\nvoid g()\n{\n}\n")
     _, problems = run(root, compile=fake_compile(b""))
     assert problems == ["0x00011010 is claimed by src/game/a.cpp and src/game/b.cpp"]
+
+
+def scratch_form(tmp_path: Path, text: str, name: str = "form.cpp") -> Path:
+    path = tmp_path / "scratch" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
+
+
+def test_try_checks_a_source_outside_the_repo_and_writes_no_row(
+    tmp_path, monkeypatch, capsys
+):
+    claim = "// 0x00011000\nvoid f()\n{\n}\n"
+    root = project(tmp_path / "repo", claim)
+    form = scratch_form(tmp_path, claim)
+    obj = build_coff(
+        sections=[(".text", CALL, [(1, 1, REL32)])],
+        symbols=[
+            ("?f@@YAXXZ", 0, 1, 0x20, EXTERNAL),
+            ("_FUN_00011010", 0, 0, 0x20, EXTERNAL),
+        ],
+    )
+    monkeypatch.chdir(root)
+    monkeypatch.setattr("bodecomp.match.compile_cpp", fake_compile(obj))
+    assert main(["try", str(form)]) == 0
+    out = capsys.readouterr().out
+    assert "0x00011000 matched     100.0 ../scratch/form.cpp" in out
+    assert "1 matched, 0 nonmatching, 0 parked, 0 error" in out
+    assert not (root / "config/functions.csv").exists()
+    assert not (root / "build/match").exists()
+
+
+def test_try_gives_two_sources_of_one_name_their_own_objects(tmp_path):
+    root = project(tmp_path / "repo", "")
+    first = scratch_form(tmp_path, "// 0x00011000\nvoid f()\n{\n}\n")
+    second = scratch_form(tmp_path, "// 0x00011000\nvoid f()\n{\n}\n", "b/form.cpp")
+    outputs = []
+
+    def compile_none(root, source, output, flags):
+        outputs.append(output)
+        return CompileResult(False, output, "error C2059: syntax error")
+
+    results, problems = try_sources(root, [first, second], compile=compile_none)
+    assert problems == []
+    assert [r.status for r in results] == ["error", "error"]
+    assert len(set(outputs)) == 2
+    assert all(o.is_relative_to("build/try") for o in outputs)
+
+
+def test_try_names_a_missing_file_a_bad_line_and_a_source_with_no_claim(tmp_path):
+    root = project(tmp_path / "repo", "")
+    missing = tmp_path / "scratch/none.cpp"
+    assert try_sources(root, [missing], compile=fake_compile(b"")) == (
+        [],
+        [f"{missing} is not a file"],
+    )
+    bad = scratch_form(tmp_path, "// generated: 0x1234\n")
+    empty = scratch_form(tmp_path, "void f()\n{\n}\n", "empty.cpp")
+    _, problems = try_sources(root, [bad, empty], compile=fake_compile(b""))
+    assert problems == [
+        "../scratch/form.cpp:1: generated needs one 8-digit 0xADDRESS",
+        "../scratch/empty.cpp: no address comment and no generated line",
+    ]
 
 
 def test_run_compiles_two_sources_at_the_same_time(tmp_path):
@@ -914,6 +978,22 @@ def test_claimed_thunk_with_a_matched_target_is_matched(tmp_path):
     rows, problems = thunk_rows(tmp_path, "// generated: 0x00011020\n")
     assert problems == []
     assert rows == {0x11000: SAME, 0x11010: SAME, 0x11020: SAME}
+
+
+def test_try_checks_a_claimed_thunk_against_the_rows_of_the_tried_sources(tmp_path):
+    root, obj = thunk_project(tmp_path, "// generated: 0x00011020\n")
+    source = root / "src/game/a.cpp"
+    results, problems = try_sources(root, [source], compile=fake_compile(obj))
+    assert problems == []
+    rows = {r.address: (r.status, r.score, r.detail) for r in results}
+    assert rows == {0x11000: SAME, 0x11010: SAME, 0x11020: SAME}
+    alone = scratch_form(tmp_path, "// generated: 0x00011020\n" + DESTRUCTOR_SOURCE)
+    results, _ = try_sources(root, [alone], compile=fake_compile(obj))
+    rows = {r.address: (r.status, r.detail) for r in results}
+    assert rows[0x11020] == (
+        "nonmatching",
+        "its jump target 0x00011010 is not claimed",
+    )
 
 
 def test_claimed_thunk_with_one_different_byte_is_nonmatching(tmp_path):

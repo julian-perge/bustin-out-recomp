@@ -61,7 +61,7 @@ Purpose: compile the C++ in `src/` with VC71 and compare each function with its 
 - Files: `bodecomp/cl.py`, `bodecomp/coff.py`, `bodecomp/match.py`, `bodecomp/m0.py`
 - Input: `src/**/*.cpp` (except `src/m0`), `build/target/units/`, `build/target/symbols.tsv`, `config/symbols.txt` and `orig/default.xbe`.
 - Output: `config/functions.csv` (one row per claimed function: `matched`, `nonmatching`, `parked` or `error`) and the built objects in `build/match/`.
-- Commands: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`. `--check` fails when `config/functions.csv` is stale.
+- Commands: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`, `uv run python -m bodecomp.match try FILE...`. `--check` fails when `config/functions.csv` is stale. `try` checks only the named sources, from any folder, and writes no row.
 - How: `cl.py` runs `tools/xdk/xbox/bin/vc71/CL.Exe` under wibo. `coff.py` parses COFF objects; most subsystems use it. `match.py` pairs each function by its address comment, and reads the `declared` and `generated` lines. `m0.py` ran the flag matrix of M0 over `config/m0_candidates.csv` and `src/m0/`; `match.py` leaves `src/m0/` to it.
 - Tests: `tests/test_cl.py`, `tests/test_coff.py`, `tests/test_match.py`, `tests/test_m0.py`. `tests/coffbuild.py` builds the synthetic COFF objects that these and other tests use. The tests that compile run only when `tools/wibo` and VC71 are set up.
 - Decisions and findings: ADR-0004 and ADR-0017 (default flags), ADR-0011 (the `matched` tier), ADR-0013 (no hand-written compiler code), F-0086, F-0089.

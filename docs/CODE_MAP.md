@@ -49,7 +49,7 @@ The commands of [AGENTS.md](../AGENTS.md), "Commands":
 
 - Tests and lint: `uv run pytest -q`, `uv run ruff check .`
 - Names: `uv run python -m bodecomp.sync export|apply|check`
-- Matching: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`
+- Matching: `uv run python -m bodecomp.match [--check]`, `uv run python -m bodecomp.match candidates N`, `uv run python -m bodecomp.match try FILE...`
 - Trivial functions: `uv run python -m bodecomp.trivial generate [--max-size N]`, `uv run python -m bodecomp.trivial shapes [N]`
 - Ghidra: `tools/ghidra-mcp-headless.sh`, `tools/rebuild-ghidra.sh`, `tools/delink.sh`, `uv run python -m bodecomp.relink`
 - Code outside functions: `uv run python -m bodecomp.gaps report|candidates|starts`, then `tools/create-functions.sh`
