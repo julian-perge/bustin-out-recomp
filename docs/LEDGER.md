@@ -13,8 +13,8 @@ Bytes are function sizes from Ghidra; code outside every function (F-0026) is no
 | `matched` | game function whose C++ compiles to its original bytes | 2 | 0.0% | 21 | 0.0% |
 | `gc` | game function named from the GameCube symbols, with two kinds of evidence | 0 | 0.0% | 0 | 0.0% |
 | `string` | game function named from its own strings | 497 | 2.3% | 253,044 | 10.7% |
-| `open` | game function with Ghidra's automatic name | 18,399 | 84.6% | 1,692,684 | 71.9% |
-| **all** | | **21,737** | | **2,354,453** | |
+| `open` | game function with Ghidra's automatic name | 18,403 | 84.6% | 1,692,726 | 71.9% |
+| **all** | | **21,741** | | **2,354,495** | |
 
 Data labels in `symbols.txt`: 210 (not counted above).
 
@@ -25,10 +25,10 @@ Data labels in `symbols.txt`: 210 (not counted above).
 | `matched` | 2 | 0.0% | 21 | 0.0% |
 | `gc` | 0 | 0.0% | 0 | 0.0% |
 | `string` | 497 | 2.6% | 253,044 | 13.0% |
-| `auto` | 18,399 | 97.4% | 1,692,684 | 87.0% |
-| **all game** | **18,898** | | **1,945,749** | |
+| `auto` | 18,403 | 97.4% | 1,692,726 | 87.0% |
+| **all game** | **18,902** | | **1,945,791** | |
 
-Named game functions: 499 of 18,898 (2.6%).
+Named game functions: 499 of 18,902 (2.6%).
 
 ## Game functions by match status
 
@@ -40,4 +40,4 @@ A matched function keeps its `auto` name when its source uses placeholder names 
 | `nonmatching` | 0 | 0.0% | 0 | 0.0% |
 | `parked` | 63 | 0.3% | 1,825 | 0.1% |
 | `error` | 0 | 0.0% | 0 | 0.0% |
-| `open` | 14,847 | 78.6% | 1,907,558 | 98.0% |
+| `open` | 14,851 | 78.6% | 1,907,600 | 98.0% |
