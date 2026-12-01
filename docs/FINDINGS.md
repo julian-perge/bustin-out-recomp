@@ -1369,3 +1369,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 2, 2026-12-01)
 - Evidence: For 0x00194CF0, `p = flag ? items : 0; return p[i];` scores 100.0, and `if (flag) return items[i]; return ((unsigned short*)0)[i];` scores 73.5. For 0x001A5F40 and 0x001A5F70, `if (!it) return 0; return it->unk4;` scores 100.0, and `return it ? it->unk4 : 0;` scores 75.0. For 0x001B0F10, a constructor taking two const pointers scores 100.0 and a plain member function scores 5.9, because it lacks `MOV EAX,ECX`.
 - Revisit when: never.
+
+## F-0197 A by-value EVec3 argument of virtual slot 0x00145830 needs an implicit float constructor
+- Status: confirmed
+- Addresses: 0x00057FD0, 0x00145830
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 3, 2026-12-01)
+- Evidence: 0x00057FD0 pushes the child pointer and a zeroed 12-byte stack temporary, then calls the slot at vtable offset 0x4C. `FUN_00145830((int)child, 0.0f)` with a non-explicit `EVec3(float)` scores 100.0 with 48 bytes. `EVec3(0.0f)` and a named `EVec3 z(0.0f)` build 67 bytes and score 4.5. The slot was typed with four ints and is now `(int a1, EVec3 a2)` in UnkTargetBase.h, 000BD710.cpp and 00053DD0.cpp. No other function changed. The vtable at 0x2ED510 holds 0x00057FD0 in slot 13, and nine other data addresses refer to it, so the other overrides of the slot (0x00052380, 0x0015A4B0) need their argument lists checked.
+- Revisit when: the first parameter of the slot gets a pointer type, or another caller needs `explicit`.
+
+## F-0198 Two small shapes of night 4 batch 3: an or-chain and a search loop
+- Status: confirmed
+- Addresses: 0x00040A60, 0x0020DB00
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 3, 2026-12-01)
+- Evidence: 0x00040A60 as `return a || b || ...` scores 84.2 with the first difference at +0x1D, and `if (...) return true; return false;` matches. 0x0020DB00 matches as `while (p != end && (*p)->key != k) ++p; return p;` and as a for-loop with an inner `break`. The matcher's plain for-loop form scores 79.4.
+- Revisit when: the same shape needs one specific form.
