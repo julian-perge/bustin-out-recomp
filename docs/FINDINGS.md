@@ -1488,3 +1488,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly (37 bytes, 0x00125E30 to 0x00125E54) and test `bodecomp.match try`; the alignment jump was also seen in the raw unit (night 4 batch 7, 2026-12-01)
 - Evidence: The unit sets i = 0, keeps 1 in EAX, then loops 4 times. Each pass stores i at [esi-4] and [esi], stores al at [ecx+i+0x24], then does `add edx,eax` and `add esi,8`. A for loop, a bool flag, a do-while and an explicit return build 27 bytes with i in EAX and an immediate store, and score 0.0.
 - Next: look for an inline helper or a caller that gives a loop with a variable step of 1.
+
+## F-0214 The copy loops of 0x001EFFF0 and 0x0020DEC0 need the return of dest, and not the placement new
+- Status: confirmed
+- Addresses: 0x001EFFF0, 0x0020DEC0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 8, 2026-12-01)
+- Evidence: Both are `int* f(int* first, int* last, int* dest)` with a loop and `return dest`. Without the return the build scores 62.2. `if (dest) *dest = *first;` matches 0x001EFFF0 at 100.0, and `if (dest) new (dest) int(*first)` also matches. The batch sources use the placement-new form with a local `operator new(unsigned int, void*)`, because the compiler has no include path for <new> (C1034). The reviewer did not compile the plain form for 0x0020DEC0. Two sources that define the same global operator new would clash if linked together.
+- Revisit when: the element type is not int, or the units are linked.
+
+## F-0215 Compare operand order, insertion shift and Vec2 store order change the build of eight small functions
+- Status: confirmed
+- Addresses: 0x001C9E70, 0x00210850, 0x00089120, 0x000181E0, 0x000356B0, 0x0004CE50
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 8, 2026-12-01)
+- Evidence: 0x001C9E70 matches with `int* q = p - 1; while (v < *q) { *p = *q; p = q; q--; } *p = v;`, and `for (; p[-1] > v; --p) *p = p[-1];` scores 16.2. `*p == v` scores 97.3 for 0x00210850, and `n->key == k` scores 97.4 for 0x00089120, so `v == *p` and `k == n->key` are the forms. A Vec2 add or sub needs y computed into a local before x, then out->x stored before out->y, and direct stores score 36.8 (0x000181E0, 0x000356B0). The matcher reports that 0x0004CE50 needs `val = o ? o->get() : 0;`, because if/else emits `mov [esi+68],0` instead of `xor eax,eax`. The reviewer did not retest that claim.
+- Revisit when: never.
+
+## F-0216 0x001DADC0 and 0x001DAE40 stay at 5.3 in about ten forms
+- Status: open
+- Addresses: 0x001DADC0, 0x001DAE40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (three forms) and the reviewer (seven forms) (night 4 batch 8, 2026-12-01)
+- Evidence: Each function is 37 bytes: `mov eax,[ecx-0x5ec]; mov edx,[eax+0xc]; mov eax,[edx+ecx-0x5ec]; lea ecx,[...]; call [eax+0xc0]` (0xB8 in the second), then `neg al; sbb eax,eax; add eax,1`. So this is a non-virtual base at +0x5EC of a class with virtual bases, and vbtable entry 0xC selects the third virtual base. The layout `P : virtual A, B, C { char pad[0x5e8]; }; Y : P, X` gives the offset and the table read. The target has no null test on this, and every form keeps it. A reference downcast builds 38 bytes against 37. Ten forms score 0 to 8.1. The function has one caller, 0x001E4263.
+- Next: read the assembly of the built object to find the extra byte, and try a free function with a Y reference parameter.
