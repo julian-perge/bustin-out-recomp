@@ -1272,11 +1272,11 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Evidence: `if (type == 1 || type == 7 || type == 8 || type == 9) return true; return false;` matches. A direct return of the `||` expression as `bool` gives `xor eax,eax` and `mov eax,1` where the target has `xor al,al` and `mov al,1`. A `switch` scored 40.0%.
 - Revisit when: a more natural form gives the same bytes.
 
-## F-0183 Eleven 31-byte dword fill loops return the advanced destination pointer
+## F-0183 The 31-byte dword fill loops return the advanced destination pointer
 - Status: confirmed
-- Addresses: 0x00011BF0, 0x0004AB70, 0x0004AB90, 0x00079820, 0x00082BD0, 0x000B17D0, 0x000BB360, 0x000BFC40, 0x000D6590, 0x000D65F0, 0x000D6930
-- Checked: ghidra-mcp disassemble_function, test `bodecomp.match`, and the reviewer's scratch compile of 0x00011BF0 (night batch 40, 2026-12-01)
-- Evidence: All 11 match as a free `__cdecl` function `int* f(int* dest, unsigned int count, const int& value)` that loops while `count > 0` and returns `dest`. The `void` form is also 31 bytes, but it has `jbe` before the load of `dest`. At the one call site of 0x000BFC40 (0x000BFBCA) the caller overwrites EAX after the call, so the return type rests on the bytes of the function. That these are copies of one library template is a guess, and the `int` element type is a placeholder.
+- Addresses: 0x00011BF0, 0x0004AB70, 0x0004AB90, 0x00079820, 0x00082BD0, 0x000B17D0, 0x000BB360, 0x000BFC40, 0x000D6590, 0x000D65F0, 0x000D6930, 0x000DF8D0, 0x000F4F00, 0x0018F790, 0x0018F7E0, 0x0018F800, 0x0018F9A0, 0x00190B40
+- Checked: ghidra-mcp disassemble_function, test `bodecomp.match`, and the reviewer's scratch compiles of 0x00011BF0 and 0x000DF8D0 (night batches 40 and 41, 2026-12-01)
+- Evidence: All 18 match as a free `__cdecl` function `int* f(int* dest, unsigned int count, const int& value)` that loops while `count > 0` and returns `dest`. The `void` form is also 31 bytes, but it has `jbe` before the load of `dest`. At the one call site of 0x000BFC40 (0x000BFBCA) the caller overwrites EAX after the call, so the return type rests on the bytes of the function. That these are copies of one library template is a guess, and the `int` element type is a placeholder.
 - Revisit when: the element type or the template of these functions is identified.
 
 ## F-0184 0x000A29F0 needs an inline bool accessor, like the other F-0177 bit tests
@@ -1285,3 +1285,10 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, test `bodecomp.match`, and the reviewer's scratch compiles (night batch 40, 2026-12-01)
 - Evidence: An inline `bool Flag(int i)` that tests `(flags >> i) & 1` gives the original bytes, and so do one-bit fields that inline `bool` accessors read. An `int Flag(int i)`, direct shift-and-mask expressions and direct bit-field reads give a 23-byte body. The matching source has a polymorphic first base and calls slot 2 of a second base at +0x7C. With a first base that is not polymorphic, the body is 27 bytes, reads +0x20 and does not adjust `this`. 0x002E727C holds 0x000A2A10 and 0x002E7280 holds 0x000A29F0. That one class owns both is a guess.
 - Revisit when: the classes get real layouts.
+
+## F-0185 Four more units hold a second body at +0x10 where Ghidra has no function
+- Status: open
+- Addresses: 0x00144F90, 0x00144FA0, 0x00155410, 0x00155420, 0x0015FF80, 0x0015FF90, 0x001645A0, 0x001645B0, 0x002EEB08, 0x002EEB0C
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 41, 2026-12-01)
+- Evidence: Ghidra has no function at or containing 0x00144FA0, 0x00155420, 0x0015FF90 or 0x001645B0. The first three have no references, and each holds `8b5104 8b442404 8910 894104 c20400`, then `cc`. That each is a separate function rests on the bytes and the padding. 0x001645B0 holds `8b442408 c60001 b801000000 c20800`, then `cc`, and has one DATA reference from 0x002EEB0C, in a run of code pointers after 0x002EEB08, which refers to 0x001645A0. The four first functions are parked as `unclassified` at 51.6%. This is the pattern of F-0078.
+- Next: with the Ghidra writer, create the four functions, regenerate the units, remove the park lines and match them.
