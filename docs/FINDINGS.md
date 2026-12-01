@@ -1460,3 +1460,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and get_xrefs_to by the reviewer (night 4 batch 6, 2026-12-01)
 - Evidence: Each function reads at a negative offset from `this` ([ecx-0x150], [ecx-0x5ec], [ecx-0x28]). The callers of 0x001AE480 and 0x001E4200 are vtordisp thunks (`sub ecx,[ecx-4]; jmp`). 0x001AE480 and 0x001E4200 reach 100.0 in bytes with a hand-read virtual-base table. 0x001C2F00 scores 27.8 in five forms. The pattern of F-0120 and F-0168 applies.
 - Next: match them when a real class layout with a virtual base exists.
+
+## F-0210 A local bool fixes the setz and sete shape of mask tests and short compares
+- Status: confirmed
+- Addresses: 0x00076C90, 0x00124DE0, 0x00124FC0, 0x00125080, 0x001A95B0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: `return (flags & m) == m;` builds `xor ecx,ecx; sete cl; mov al,cl`. `bool r; if (m) r = (p->flags & m) == m; else r = p->flags != 0; return r;` gives the original `setz al` and `setnz al` and scores 100.0, and the direct form scores 38.1. For 0x00076C90, `bool r = true; if (state != 4) r = id != 0x92d8ae4a && id != 0x6bcf6ee9; return r;` scores 100.0 and an early return scores 31.7. For 0x001A95B0, `return v() == 2;` scores 70.7 and `bool r = v() == 2; return r;` scores 100.0, like the committed if/else form.
+- Revisit when: never.
+
+## F-0211 0x0018E520, 0x001A95B0 and 0x001AE1A0 match as members of classes with virtual bases
+- Status: confirmed
+- Addresses: 0x0018E520, 0x001A95B0, 0x001AF010, 0x001AE1A0, 0x001AE190
+- Checked: test `bodecomp.match` and ghidra-mcp disassembly by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: 0x0018E520 reads `[ecx+4]`, then the vbtable at +8, and calls slot 0x110 and slot 2. `struct S : virtual D, virtual V` with a virtual function in D matches at 100.0 with no cast. With only `virtual V` it scores 97.3, because the vbtable offset is +4. 0x001A95B0 and 0x001AE1A0 each have `sub ecx,[ecx-4]; jmp` thunks. `struct S : virtual B, virtual V { char pad[0x148]; S(); virtual ... override; }` with a scaffold constructor and a `generated` line for the thunk matches both bodies and the thunks at 100.0 by jump target (ADR-0024). Cast forms score 16 to 19. The layout and the pad size are guesses, and a pad of 0x14C moves the offsets to -0x154. The count of 0x0018E520 is the same cause as F-0153. This extends F-0168 and the family of F-0120.
+- Revisit when: the classes get real layouts.
+
+## F-0212 Five flag setters at 0x00114840 to 0x00114940 stay at 73.0
+- Status: open
+- Addresses: 0x00114840, 0x00114880, 0x001148C0, 0x00114900, 0x00114940
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: Each loads [this], applies `and ecx,0xffff80NN` and `or ecx,NN` (NN is 7, 4, 5, 6, 8), stores it, writes the word [this+2] = 0, then does `or dword [eax],0x8000` and stores the argument at [this+4]. The original is 37 bytes. Every form builds `or byte [eax+1],0x80`, with the first difference at +0x19. A union, a volatile member, an int or long type, a bitfield struct (a:3, b:12, c:1, d:16) and `*(unsigned*)this |= 0x8000` score 73.0. Unsigned short bitfields score 5.4, and a `c = 0` variant scores 70.3.
+- Next: look for what keeps the dword OR, such as a base class that holds the flag, an inline helper or the callers.
+
+## F-0213 0x00125E30 is a loop that VC71 aligns with jmp +3 and lea ecx,[ecx+0]
+- Status: open
+- Addresses: 0x00125E30
+- Checked: ghidra-mcp disassembly (37 bytes, 0x00125E30 to 0x00125E54) and test `bodecomp.match try`; the alignment jump was also seen in the raw unit (night 4 batch 7, 2026-12-01)
+- Evidence: The unit sets i = 0, keeps 1 in EAX, then loops 4 times. Each pass stores i at [esi-4] and [esi], stores al at [ecx+i+0x24], then does `add edx,eax` and `add esi,8`. A for loop, a bool flag, a do-while and an explicit return build 27 bytes with i in EAX and an immediate store, and score 0.0.
+- Next: look for an inline helper or a caller that gives a loop with a variable step of 1.
