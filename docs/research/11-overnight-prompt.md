@@ -44,7 +44,7 @@ Before the night: the Ghidra project must be fresh. On 2026-11-24 the session ho
 
     Not permitted in this run: a push to main, a merge of the pull request, a force push, tools/rebuild-ghidra.sh, tools/delink.sh, tools/create-functions.sh, a write to the Ghidra project, names set, sync apply, a change to an issue's state label, more than one matcher at a time, and a change to any file that the section does not name.
 
-    This goal is met when the conversation shows, after the last batch, the full output of "uv run python -m bodecomp.overnight finish" with the line "gate: pass" or "gate: fail" and the URL of the pull request. It is not met before the newest output of "uv run python -m bodecomp.overnight status" shows "wrap up" or "remaining: 0m", unless preflight failed twice, three batches in a row failed the gate, or the server failed to start twice. In each of those three cases the goal is met when the output of finish is shown with the reason.
+    This goal is met when the conversation shows, after the last batch, the full output of "uv run python -m bodecomp.overnight finish" with the line "gate: pass" or "gate: fail" and the URL of the pull request. It is not met before the newest output of "uv run python -m bodecomp.overnight status" shows "wrap up" or "remaining: 0m", unless preflight failed twice, three batches in a row were not merged, or the server failed to start twice. In each of those three cases the goal is met when the output of finish is shown with the reason.
 
 ## Prompt B (works with the repo as it is today)
 

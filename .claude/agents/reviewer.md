@@ -2,6 +2,7 @@
 name: reviewer
 description: Reviews a matcher or namer batch without changing anything: checks matches are credible, name evidence holds, and the source is plausible for code written in 2003. Reads Ghidra through read-only ghidra-mcp tools.
 model: sonnet
+maxTurns: 38
 effort: medium
 tools:
   - Read

@@ -2,6 +2,7 @@
 name: matcher
 description: Matches a batch of game functions byte for byte with VC71 in its own git worktree, reading Ghidra through read-only ghidra-mcp tools. Give it the function list, the GameCube donor's source file of each class or "no donor", the worktree and the build and diff commands.
 model: sonnet
+maxTurns: 52
 tools:
   - Read
   - Grep
