@@ -1180,3 +1180,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp get_xrefs_to and read_memory, and scratch compiles that compared function bytes only, all by the reviewer (2026-12-01)
 - Evidence: Data at 0x002ECB30 and 0x002EECD0 refers to 0x00165C40 among other function pointers in two parallel tables, so it is a virtual member function that does not use `this`. `struct S { virtual void f(V* o, float x, float y); };` with the body of the dropped free `__stdcall` form gives the same 28 bytes. At 0x001F10F0, `if (hit) hits++; total++;` gives the original 28 bytes, so a `total++` in each branch is not needed. Night batch 35 dropped both claims under S1.
 - Revisit when: a later batch claims these functions and `bodecomp.match` rejects these forms.
+
+## F-0170 0x001F8D50 matches as a virtual-base override that a vtordisp thunk reaches
+- Status: confirmed
+- Addresses: 0x001F8D50, 0x001FA220, 0x002F4E74
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 2, 2026-12-01)
+- Evidence: 0x001FA220 is `sub ecx,[ecx-4]; jmp 0x001f8d50`, and data at 0x002F4E74 refers to it. This is the thunk pattern of F-0168. The matching source is `struct S : A, virtual B` with a declared constructor. It calls slot 107 (offset 0x1AC) of a virtual base and returns the `short` at +0xA2 of the result. The class layout, unused slots and padding are placeholders, and that this is the original layout is a guess. The built thunk was not compared with 0x001FA220. A guess, not tested: the form also works for 0x001FA200, which F-0120 lists as parked.
+- Revisit when: the functions that F-0120 lists as parked are tried again, or the class gets a real layout.
+
+## F-0171 0x0012AF30 needs the bit-field clear written in both branches
+- Status: confirmed
+- Addresses: 0x0012AF30
+- Checked: test `bodecomp.match`, and the reviewer's scratch compiles with /O2 /G7 /arch:SSE /GX that compared function instructions only (night batch 2, 2026-12-01)
+- Evidence: `if (on) { bit8 = 0; bit13 = 1; } else bit8 = 0;` gives the original instructions. These forms do not: the clear before the `if`, after the `if`, before an early return, through an inline setter before the `if`, under `if (true)` after the `if`, and an `if (!on)` early return with the clear in both paths.
+- Revisit when: a more natural source form gives the same bytes.
+
+## F-0172 Four 29-byte vector getters take an out pointer
+- Status: confirmed
+- Addresses: 0x00037C10, 0x0012B350, 0x0012B370, 0x0012B390
+- Checked: test `bodecomp.match` (night batch 2, 2026-12-01)
+- Evidence: With a struct of three `int` members, `V f() { return m; }` does not give the target bytes (the matcher saw 33 bytes against 29). `void f(V* out) { *out = m; }` matches all four. A struct of floats and a struct with its own constructor were not tested.
+- Revisit when: a getter of this shape matches when it returns by value.
