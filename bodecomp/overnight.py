@@ -30,8 +30,8 @@ INPUTS = (
 )
 URL = os.environ.get("GHIDRA_MCP_URL", "http://127.0.0.1:8089")
 # The second night run (#97) took about 9.6 minutes per batch and at most about
-# 16, so 30 minutes with no commit and no journal line means a stall. Row 6 of
-# docs/research/10-overnight-design.md sets the final value after the rehearsal.
+# 16, so 30 minutes with no commit and no journal line means a stall. The
+# rehearsal of 2026-11-25 confirmed this value: its longest gap was 14 minutes.
 STALL_MINUTES = 30
 WRAP_UP_PERCENT = 85
 # The gate of AGENTS.md ("Every task"), in its order, one command at a time.
