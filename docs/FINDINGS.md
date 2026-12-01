@@ -1423,7 +1423,7 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Status: open
 - Addresses: 0x0010BC00, 0x0010BBE0, 0x00035A40
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 5, 2026-12-01)
-- Evidence: The original of 0x0010BC00 loops with `add eax,0x114` and ends with `inc dword [ecx+0x4500]`, the member of F-0123. The parked indexed form scores 9.4. A do-while with a `(char*)p + 0x114` step scores 28.2, and a pointer for loop with `p++` scores 17.9. The reviewer's form is in /home/jules/tmp/2026-12-01-review-b5/g10bc.cpp. For 0x00035A40 the original keeps a separate `and [eax+4],0xfffffff0` store that four bitfield forms and a plain-int form fold into one.
+- Evidence: The original of 0x0010BC00 loops with `add eax,0x114` and ends with `inc dword [ecx+0x4500]`, the member of F-0123. The parked indexed form scores 9.4. A do-while with a `(char*)p + 0x114` step scores 28.2, and a pointer for loop with `p++` scores 17.9. The reviewer's file was a scratch file and is not kept. For 0x00035A40 the original keeps a separate `and [eax+4],0xfffffff0` store that four bitfield forms and a plain-int form fold into one.
 - Next: settle F-0123 with a build at other flags, and print the first difference of each unclassified park.
 
 ## F-0205 0x00120E70 scores 86.1 in each form, so the source does not settle F-0123
