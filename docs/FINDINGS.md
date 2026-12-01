@@ -1229,3 +1229,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 3, 2026-12-01)
 - Evidence: A cdecl `void f(V* p, const V& v) { new (p) V(v); }`, with an inline placement `operator new` and a struct of three `int` members, matches all three. 0x001B4740 calls 0x001B1130 and then adds 0xC to its end pointer. A guess: they are the construct helper of a vector with 12-byte elements. Ghidra has no reference to 0x001DB770 or 0x001DB790.
 - Revisit when: the element types are identified.
+
+## F-0177 Bit-field tests in 0x00082960 and 0x000A2A10 need an inline accessor
+- Status: confirmed
+- Addresses: 0x00082960, 0x000A2A10, 0x002E727C
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, test `bodecomp.match`, and the reviewer's scratch compiles (night batch 4, 2026-12-01)
+- Evidence: For 0x00082960, an inline accessor for the bit field matches, with or without `const`, and with an `unsigned int` or `bool` return. A direct `data->flag` read loads the pointer into ECX, but the original keeps EAX for both loads. This is the accessor case of F-0092. For 0x000A2A10, two inline `bool` accessors on one-bit fields at +0x1C match, and `if (first && second)` on the fields does not. The matching source for 0x000A2A10 also has two bases, where the second base is at +0x7C and has the tail-called virtual function. That the original classes have these layouts is a guess.
+- Revisit when: the classes get real layouts.
+
+## F-0178 0x00111620 is parked: no tried form gives `not al; test cl,al`
+- Status: open
+- Addresses: 0x00111620
+- Checked: ghidra-mcp disassemble_function, and test `bodecomp.match` with about 20 scratch variants (night batch 4, 2026-12-01)
+- Evidence: The original reads a 15-bit value and bit 15 of the dword at this+0. If the value is 1, it runs `shr eax,0xf; not al; test cl,al; jnz` to a path that returns 0, and otherwise returns the value. `type == 1 && Flag()` with a `bool` accessor gives no `not` (the parked source, 56.7%). Explicit `type & ~flag` forms add mask instructions or lose the register layout. `bool`, `short` and signed bit fields also fail.
+- Next: look for the same `not al; test cl,al` sequence in other functions, to find a shared inline function or the flag type.
