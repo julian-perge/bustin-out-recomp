@@ -1341,3 +1341,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly (`ret 0xC`) and test `bodecomp.match` (night 3 batch 3, 2026-12-01)
 - Evidence: `void __stdcall f(Vec4* dst, const Vec4* src, int unused) { *dst = *src; }` scores 100.0. The two-argument form scores 97.0, and a form with the unused argument first scores 93.9. What the third argument is stays unknown, because no caller was read.
 - Revisit when: a caller shows the third argument.
+
+## F-0193 0x002195A0 and 0x002195F0 build only from an if/else assignment
+- Status: confirmed
+- Addresses: 0x002195A0, 0x002195F0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 1, 2026-12-01)
+- Evidence: Both functions subtract 12 from a sum when it is 12 or more and a flag is set, and return 11 when the flag is clear. `if (flag) v -= 12; else v = 11;` scores 100.0 for both. For 0x002195A0, `return flag ? v - 12 : 11;` scores 93.9 and `if (!flag) return 11; v -= 12;` scores 66.7. The matcher parked 0x002195F0 at 58.8 with `v = 2; v -= 12;`, which steers the compiler. The reviewer compiled the if/else form in both operand orders and it matched, so the lead used it.
+- Revisit when: never.
+
+## F-0194 Four stack-pop dispatchers call through the absolute table 0x0030A1D8 and stay at 79.4
+- Status: open
+- Addresses: 0x0010E3D0, 0x0010E400, 0x00114FB0, 0x00115640, 0x0030A1D8
+- Checked: ghidra-mcp disassembly of 0x0010E3D0 and 0x0010E400, and test `bodecomp.match try` with five forms on 0x0010E3D0 (night 4 batch 1, 2026-12-01)
+- Evidence: The code is `call [ecx*4+0x30A1D8]` with `ecx = [eax] & 0x7FFF`, then `mov eax,[esi]; add esp,4; dec eax; mov [esi],eax`. The units hold no relocation for the table address. The forms `--top`, `top = top - 1`, `top--` and `top += -1` all score 79.4 with the first difference at +0x18, the reload. A save-to-local form scores 75.0. A named extern array scores 67.6, because no symbol exists at 0x0030A1D8. The other two functions were not disassembled in Ghidra.
+- Next: name the table at 0x0030A1D8 with Ghidra evidence, then retry with an extern array and check whether the reload stays (compare F-0076).
