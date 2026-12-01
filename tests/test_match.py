@@ -20,6 +20,7 @@ from bodecomp.match import (
     scan_source,
     scope_path,
     settle_jumps,
+    thunk_target,
     try_sources,
 )
 from bodecomp.symbols import Entry, write_symbols
@@ -906,9 +907,11 @@ def thunk_project(
     deleting: bytes = DELETING,
     original_jump: int = 0x11010,
     built_jump: int = RUN_SYMBOL,
+    thunk_unit: bool = False,
+    folder: str = "src/game",
 ) -> tuple[Path, bytes]:
-    (tmp_path / "src/game").mkdir(parents=True)
-    (tmp_path / "src/game/a.cpp").write_text(claims + source)
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / folder / "a.cpp").write_text(claims + source)
     text = bytearray(b"\xcc" * 0x40)
     text[0x00:0x07] = STORE[:2] + (0x20000).to_bytes(4, "little") + STORE[6:]
     text[0x10:0x13] = RUN
@@ -935,6 +938,10 @@ def thunk_project(
     (units / "00011010.obj").write_bytes(
         build_coff(sections=[(".text", RUN, [])], symbols=[])
     )
+    if thunk_unit:
+        (units / "00011020.obj").write_bytes(
+            build_coff(sections=[(".text", THUNK, [])], symbols=[])
+        )
     (tmp_path / "build/target/symbols.tsv").write_text("")
     (tmp_path / "config").mkdir()
     write_symbols(tmp_path / "config/symbols.txt", [])
@@ -1116,6 +1123,77 @@ def test_scaffold_line_takes_only_a_constructor_or_a_destructor():
         f"src/a.cpp:{n}: scaffold takes only a constructor or a destructor"
         for n in (3, 4)
     ]
+
+
+NO_THUNK = (
+    "nonmatching",
+    "100.0",
+    "no thunk that jumps here is matched: 0x00011020",
+)
+
+
+def test_function_that_a_thunk_jumps_to_is_not_matched_without_a_thunk_row(tmp_path):
+    rows, problems = thunk_rows(tmp_path, "", thunk_unit=True)
+    assert problems == []
+    assert rows == {0x11000: SAME, 0x11010: NO_THUNK}
+
+
+def test_function_that_a_thunk_jumps_to_is_matched_with_a_matched_thunk_row(
+    tmp_path,
+):
+    rows, _ = thunk_rows(tmp_path, "// generated: 0x00011020\n", thunk_unit=True)
+    assert rows == {0x11000: SAME, 0x11010: SAME, 0x11020: SAME}
+
+
+def test_function_whose_only_thunk_row_is_nonmatching_is_not_matched(tmp_path):
+    other_offset = THUNK[:2] + b"\xf8" + THUNK[3:]
+    rows, _ = thunk_rows(
+        tmp_path, "// generated: 0x00011020\n", thunk_unit=True, thunk=other_offset
+    )
+    assert rows[0x11010] == NO_THUNK
+    assert rows[0x11020][0] == "nonmatching"
+
+
+def test_trivial_source_keeps_its_match_without_a_thunk_row(tmp_path):
+    rows, _ = thunk_rows(tmp_path, "", thunk_unit=True, folder="src/game/trivial")
+    assert rows == {0x11000: SAME, 0x11010: SAME}
+
+
+def test_parked_function_that_a_thunk_jumps_to_stays_parked(tmp_path):
+    parked = RUN_SOURCE.replace("\n", "\n// parked: source shape\n", 1)
+    rows, _ = thunk_rows(
+        tmp_path, "", source=DESTRUCTOR_SOURCE + parked, thunk_unit=True
+    )
+    assert rows[0x11010] == ("parked", "100.0", "source shape")
+
+
+def test_try_asks_for_the_thunk_row_too(tmp_path):
+    root, obj = thunk_project(tmp_path, "", thunk_unit=True)
+    source = root / "src/game/a.cpp"
+    results, _ = try_sources(root, [source], compile=fake_compile(obj))
+    rows = {r.address: (r.status, r.score, r.detail) for r in results}
+    assert rows == {0x11000: SAME, 0x11010: NO_THUNK}
+
+
+@pytest.mark.parametrize(
+    ("adjust", "jump_at"),
+    [
+        (b"", 3),
+        (b"\x83\xc1\x10", 6),
+        (b"\x83\xe9\x10", 6),
+        (b"\x81\xc1\x88\0\0\0", 9),
+        (b"\x81\xe9\x88\0\0\0", 9),
+    ],
+)
+def test_thunk_target_reads_each_form_of_a_vtordisp_thunk(adjust, jump_at):
+    code = b"\x2b\x49\xfc" + adjust + b"\xe9" + rel32(0x11010, 0x12000 + jump_at + 1)
+    assert thunk_target(0x12000, code) == 0x11010
+
+
+def test_thunk_target_takes_no_other_code():
+    assert thunk_target(0x12000, b"\x2b\x49\xf8\xe9\0\0\0\0") is None
+    assert thunk_target(0x12000, b"\xe9\0\0\0\0") is None
+    assert thunk_target(0x12000, b"\x2b\x49\xfc\xe9\0\0") is None
 
 
 def test_source_without_claims_gives_only_the_rows_of_its_address_comments(tmp_path):

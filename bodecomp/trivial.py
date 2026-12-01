@@ -14,6 +14,7 @@ from bodecomp.ledger import GAME, status
 from bodecomp.match import (
     FUNCTIONS,
     TARGET_SYMBOLS,
+    TRIVIAL,
     UNIT_DIR,
     XBE,
     Unresolved,
@@ -31,7 +32,6 @@ from bodecomp.symbols import read_symbols
 from bodecomp.xbe import Xbe
 
 PADDING = b"\xcc\x90"
-TRIVIAL = Path("src/game/trivial")
 SCRATCH = Path("build/trivial")
 MAX_SIZE = 16
 
