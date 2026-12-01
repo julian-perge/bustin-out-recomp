@@ -1041,7 +1041,7 @@ address,status,source,score,detail
 0x000C7950,matched,src/game/trivial/000C.cpp,100.0,
 0x000C7970,matched,src/game/trivial/000C.cpp,100.0,
 0x000C7980,matched,src/game/trivial/000C.cpp,100.0,
-0x000C7BC0,parked,src/game/auto/000C7BC0.cpp,68.8,unclassified
+0x000C7BC0,matched,src/game/auto/000C7BC0.cpp,100.0,
 0x000C7D10,matched,src/game/trivial/000C.cpp,100.0,
 0x000C7E90,matched,src/game/auto/000C7E90.cpp,100.0,
 0x000C9760,matched,src/game/trivial/000C.cpp,100.0,
