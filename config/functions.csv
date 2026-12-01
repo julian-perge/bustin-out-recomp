@@ -2985,7 +2985,6 @@ address,status,source,score,detail
 0x001B0050,matched,src/game/trivial/001B.cpp,100.0,
 0x001B0060,matched,src/game/auto/001B0060.cpp,100.0,
 0x001B0080,matched,src/game/auto/001B0080.cpp,100.0,
-0x001B0230,parked,src/game/auto/001B0230.cpp,93.3,register tie
 0x001B0280,matched,src/game/auto/001B0280.cpp,100.0,
 0x001B02E0,matched,src/game/auto/001B02E0.cpp,100.0,
 0x001B0300,matched,src/game/auto/001B0300.cpp,100.0,
