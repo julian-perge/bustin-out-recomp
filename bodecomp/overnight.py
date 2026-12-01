@@ -62,7 +62,8 @@ NEW_RUN = (
     "then runs uv run python -m bodecomp.overnight preflight and start again"
 )
 STALLED = (
-    "stalled: stop the running matcher, park its open functions, start the next batch"
+    "stalled: stop the running matcher, keep its worktree, "
+    "give its open functions to one new matcher there (rule 11)"
 )
 
 # A runner returns the exit code, the standard output and the error output.
