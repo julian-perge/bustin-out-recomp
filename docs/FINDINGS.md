@@ -1159,3 +1159,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: `bodecomp.match` by the matcher (2026-11-25); the lead's compiles of 19 forms with the default flags in a scratch root, and `uv run python -m bodecomp.match` on the committed form (2026-11-30); a reviewer's compiles of the returned compare and the `if` form, and its pass of the `if` form under S1 (2026-11-30)
 - Evidence: The original ends with `cmp eax,edx; setge al` and no `xor ecx,ecx`. The matcher reported five forms that all build `xor ecx,ecx; setge cl; mov al,cl`, and night batch 4 of 2026-11-25 parked the function as unclassified. The five forms give the same scores again: `return i >= p->n - 2;` as a `bool`, an `int` local for `p->n - 2`, an inline helper that returns the compare, and that helper with an `unsigned char` return give 68.8%, with the first difference at +0x16. The inverted branch gives 18.8%. After `if (i < 0) return false;`, these forms give 100%: `if (i >= p->n - 2) return true; return false;`, `return i >= p->n - 2 ? true : false;`, `bool r = i >= p->n - 2; return r;`, `if (i < p->n - 2) return false; return true;`, an inline helper that holds the `if` form, and an `unsigned char` return of the compare itself. A `bool` result variable set in an `if` and an `else` gives 100% too. These forms do not match: an `int` return (56.2%), `!(i < p->n - 2)` (68.8%), `i < 0 ? false : i >= p->n - 2` (53.3%), `i >= 0 && i >= p->n - 2` (18.8%), and a nested `if` or `if (i >= 0 && i >= p->n - 2) return true;` (20.7%). The source now holds the `if` form with two returns, as 0x00164580 does (F-0148), and the function is matched. F-0143 and F-0163 record the same difference between a returned compare and a `? true : false` or a `bool` local.
 - Revisit when: a returned signed compare builds `setge al` with no `xor`.
+
+## F-0167 0x001F3310 matches with an iterator struct passed by const reference
+- Status: confirmed
+- Addresses: 0x001F3310
+- Checked: ghidra-mcp disassemble_function by the matcher and the reviewer; `bodecomp.match` by both; the reviewer's compile of the pointer-reference form (2026-12-01)
+- Evidence: A form with two `N*&` parameters, local copies and a `while` loop is 28 bytes but loads the first argument into EAX and not into ECX (first difference at +0x1; the matcher reports 92.9%). A struct that holds the node pointer and has `operator!=` and `operator++`, passed as two const references and walked with a `for` loop, gives 100%. That the original is an inlined distance function is a guess.
+- Revisit when: a list count of this shape matches with plain pointer parameters.
+
+## F-0168 0x001B6620 and 0x001C2750 are overrides that vtordisp thunks reach, and a virtual base gives their bytes
+- Status: confirmed
+- Addresses: 0x001B6620, 0x001B6610, 0x002F2924, 0x001C2750, 0x001ADFE0, 0x002F1F58
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and scratch compiles with `/O2 /G7 /arch:SSE /GX` that compared function bytes only, all by the reviewer (2026-12-01)
+- Evidence: 0x001B6610 is `sub ecx,[ecx-4]; jmp 0x001b6620`. 0x001ADFE0 is `sub ecx,[ecx-4]; add ecx,0x88; jmp 0x001c2750`. Data at 0x002F2924 and 0x002F1F58 holds the two thunk addresses. `struct S : A, virtual B` with a declared constructor and an override of B's virtual function gives the 28 bytes of both functions, and a thunk of the shape of 0x001B6610. For 0x001B6620, A is `{ virtual void a(); int p; short n; char pad[0x84-8]; }`. For 0x001C2750, A has a virtual base, `virtual void a();` and `char pad[0x14]`. The thunk with the 0x88 adjustment was not reproduced. A second non-virtual base also gives the function bytes, but it does not explain the thunks, so night batch 35 dropped both claims. This is the case of F-0087 and F-0120.
+- Revisit when: a compile with the full relocation check of `bodecomp.match` rejects the virtual-base form.
+
+## F-0169 The reviewer's source forms for 0x00165C40 and 0x001F10F0
+- Status: confirmed
+- Addresses: 0x00165C40, 0x001F10F0, 0x002ECB30, 0x002EECD0
+- Checked: ghidra-mcp get_xrefs_to and read_memory, and scratch compiles that compared function bytes only, all by the reviewer (2026-12-01)
+- Evidence: Data at 0x002ECB30 and 0x002EECD0 refers to 0x00165C40 among other function pointers in two parallel tables, so it is a virtual member function that does not use `this`. `struct S { virtual void f(V* o, float x, float y); };` with the body of the dropped free `__stdcall` form gives the same 28 bytes. At 0x001F10F0, `if (hit) hits++; total++;` gives the original 28 bytes, so a `total++` in each branch is not needed. Night batch 35 dropped both claims under S1.
+- Revisit when: a later batch claims these functions and `bodecomp.match` rejects these forms.
