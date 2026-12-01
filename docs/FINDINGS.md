@@ -1201,3 +1201,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match` (night batch 2, 2026-12-01)
 - Evidence: With a struct of three `int` members, `V f() { return m; }` does not give the target bytes (the matcher saw 33 bytes against 29). `void f(V* out) { *out = m; }` matches all four. A struct of floats and a struct with its own constructor were not tested.
 - Revisit when: a getter of this shape matches when it returns by value.
+
+## F-0173 The unit of 0x001436B0 holds a second function at 0x001436C0 that Ghidra has not created
+- Status: open
+- Addresses: 0x001436B0, 0x001436C0, 0x001436D0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: Ghidra ends 0x001436B0 with `RET 0x4` at 0x001436BD, and `config/symbols.txt` gives it 16 bytes. The bytes at 0x001436C0 are `6a 28 6a 28 e8 17 71 fe ff 83 c4 08 c3`. A hand decoding gives `push 0x28; push 0x28; call 0x0012A7E0; add esp,8; ret`. Three `cc` bytes follow. `get_xrefs_to` gives no reference to 0x001436B0 or 0x001436C0. That 0x001436C0 is a separate function rests on the bytes alone. The two parts total 29 bytes, and the parked source scores 55.2%, which is 16 of 29. This is the same kind of case as F-0124.
+- Next: with the Ghidra writer, create a function at 0x001436C0, regenerate the units, remove the park line from `src/game/auto/001436B0.cpp` and match again.
+
+## F-0174 Six more functions that vtordisp thunks reach match as virtual-base overrides
+- Status: confirmed
+- Addresses: 0x001A6D30, 0x001A9500, 0x001AEFC0, 0x001B6660, 0x001B74C0, 0x001E41D0, 0x001AE110, 0x001AE3D0, 0x001AEFB0, 0x001B6650, 0x001B74B0, 0x001E41C0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: Each of the six has a thunk `sub ecx,[ecx-4]; jmp` to it, and a table of function pointers holds each thunk. Thunks with an extra adjustment also jump to three of them: 0x001B5C10 and 0x001E3630 to 0x001A6D30, 0x001B5DF0 to 0x001A9500, 0x001B63C0 and 0x001E3DF0 to 0x001AEFC0. `struct S : A, virtual B` with a declared constructor and an override matches. 0x001B74C0 and 0x001E41D0 also need more virtual bases before B. This extends F-0168 and F-0170. The layouts, padding, unused slots and extra bases are placeholders, and that they are the original layout is a guess. The built thunks were not compared with the originals.
+- Revisit when: these classes get real layouts.
+
+## F-0175 Three getters convert a member pointer to a pointer to its second virtual base
+- Status: confirmed
+- Addresses: 0x0018EF60, 0x001AEFC0, 0x001B6660
+- Checked: ghidra-mcp disassemble_function and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: `return item;` matches all three when the return type is `R*` and `item` is a `D*`, with `struct D : X, virtual V, virtual R` where X holds only a vtable pointer. VC71 then emits the null test and the vbtable lookup. That the original classes have this shape is a guess.
+- Revisit when: the type of the member is identified.
+
+## F-0176 Three 29-byte functions are a null-checked placement-new copy
+- Status: confirmed
+- Addresses: 0x001B1130, 0x001DB770, 0x001DB790, 0x001B4740
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: A cdecl `void f(V* p, const V& v) { new (p) V(v); }`, with an inline placement `operator new` and a struct of three `int` members, matches all three. 0x001B4740 calls 0x001B1130 and then adds 0xC to its end pointer. A guess: they are the construct helper of a vector with 12-byte elements. Ghidra has no reference to 0x001DB770 or 0x001DB790.
+- Revisit when: the element types are identified.
