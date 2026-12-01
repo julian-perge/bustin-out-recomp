@@ -23,6 +23,7 @@ FUNCTIONS = Path("config/functions.csv")
 UNIT_DIR = Path("build/target/units")
 TARGET_SYMBOLS = Path("build/target/symbols.tsv")
 BUILD = Path("build/match")
+TRIAL = Path("build/try")
 XBE = Path("orig/default.xbe")
 FLAGS = ("/O2", "/G7", "/arch:SSE", "/GX")
 HEADER = ("address", "status", "source", "score", "detail")
@@ -532,6 +533,38 @@ def run(
     return sorted(settle_jumps(results), key=lambda r: r.address), []
 
 
+def try_sources(
+    root: Path, paths: list[Path], compile=compile_cpp
+) -> tuple[list[Result], list[str]]:
+    """Check sources from any folder, and write no row and no file under src."""
+    problems = [f"{p} is not a file" for p in paths if not p.is_file()]
+    if problems:
+        return [], problems
+    groups = []
+    for path in paths:
+        source = Path(os.path.relpath(path.resolve(), root.resolve()))
+        found, bad = scan_source(source, path.read_text())
+        problems += bad + read_declared(root, source)[1]
+        if not found and not bad:
+            problems.append(f"{source}: no address comment and no generated line")
+        groups.append((source, found))
+    if problems:
+        return [], problems
+    xbe = Xbe.parse((root / XBE).read_bytes())
+    table = read_target_table(root / TARGET_SYMBOLS)
+    entries = read_symbols(root / "config/symbols.txt")
+    results = []
+    for number, (source, group) in enumerate(groups):
+        # A tried source can claim an address that a source under src claims,
+        # and two tried sources can have one name. So each gets an object of its
+        # own, in a folder that the full run does not use.
+        output = TRIAL / f"{number}-{source.stem}.obj"
+        results += check_source(
+            root, source, group, xbe, table, entries, compile, output
+        )
+    return settle_jumps(results), []
+
+
 def settle_jumps(results: list[Result]) -> list[Result]:
     settled = list(results)
     # A thunk can jump to a claimed function that also ends in a jump. A row
@@ -560,8 +593,9 @@ def check_source(
     table: dict[str, int],
     entries: list[Entry],
     compile=compile_cpp,
+    output: Path | None = None,
 ) -> list[Result]:
-    output = BUILD / source.with_suffix(".obj")
+    output = output or BUILD / source.with_suffix(".obj")
     compiled = compile(root, source, output, FLAGS)
     if not compiled.ok:
         error = _first_error(compiled.log).replace(",", ";")
@@ -675,13 +709,18 @@ def main(argv: list[str] | None = None) -> int:
     pick.add_argument("count", type=int)
     pick.add_argument("--min-size", type=int, default=16)
     pick.add_argument("--min-relocs", type=int, default=0)
+    trial = sub.add_parser("try", help="check the named sources and write no row")
+    trial.add_argument("sources", nargs="+", type=Path)
     args = parser.parse_args(argv)
     root = Path.cwd()
     if args.command == "candidates":
         for c in candidates(root, args.count, args.min_size, args.min_relocs):
             print(f"0x{c.address:08X} {c.size:>5} bytes {c.relocs:>3} relocs {c.name}")
         return 0
-    results, problems = run(root, compile=compile_cpp)
+    if args.command == "try":
+        results, problems = try_sources(root, args.sources, compile=compile_cpp)
+    else:
+        results, problems = run(root, compile=compile_cpp)
     for p in problems:
         print(p)
     if problems:
@@ -694,6 +733,8 @@ def main(argv: list[str] | None = None) -> int:
         for s in ("matched", "nonmatching", "parked", "error")
     }
     print(", ".join(f"{n} {s}" for s, n in counts.items()))
+    if args.command == "try":
+        return 0
     text = render_csv(results)
     path = root / FUNCTIONS
     if args.check:

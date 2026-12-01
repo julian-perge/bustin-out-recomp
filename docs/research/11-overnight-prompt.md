@@ -1,8 +1,8 @@
 # Draft of the overnight prompt
 
-Two drafts. Prompt A is for the repo after the tasks of [10-overnight-design.md](10-overnight-design.md), section 5, rows 1 to 4. Prompt B needs no change to the repo and has known gaps. Neither was run. The rehearsal of R10 is the test.
+Two drafts. Prompt A is for the repo after the tasks of [10-overnight-design.md](10-overnight-design.md), section 5, rows 1 to 4. Prompt B needs no change to the repo and has known gaps. Prompt A ran in the rehearsals of 2026-11-25 and 2026-12-01. Prompt B was not run.
 
-Both are one `/goal` command. `/goal` starts the first turn with the condition as the instruction, so no second prompt is needed ([09-claude-code.md](09-claude-code.md), section 2). The limit for a condition is 4,000 characters. Prompt A has 2612 and prompt B has 3770 (Computed, without the `/goal` word).
+Each block below is the condition of one `/goal` command, without the word `/goal`. `/goal` starts the first turn with the condition as the instruction, so no second prompt is needed ([09-claude-code.md](09-claude-code.md), section 2). The limit for a condition is 4,000 characters. Prompt A has 2612 and prompt B has 3770 (Computed).
 
 ## How to start
 
@@ -10,7 +10,7 @@ Both are one `/goal` command. `/goal` starts the first turn with the condition a
     cd ~/code/bustin-out-recomp
     claude --permission-mode auto --settings config/overnight-settings.json
 
-Then paste the prompt. For prompt B, leave out `--settings`: the file does not exist yet. For another length, change only `8h` in step 2 of prompt A. In prompt B, change `8 hours`, `480` and `410` (410 is 85 percent of 480).
+Then type `/goal ` by hand, paste the condition after it and press Enter. A pasted block that starts with the word `/goal` is sent as plain text and sets no goal. The rehearsals of 2026-11-25 and 2026-12-01 ran that way until the goal was set by hand in the second run of 2026-12-01. The `/goal active` indicator shows that the goal is set, and `/goal` alone prints the condition. After a stop, `claude --continue` with the same options restores the goal but starts no turn, so type `continue`. For prompt B, leave out `--settings`: the file does not exist yet. For another length, change only `8h` in step 2 of prompt A. In prompt B, change `8 hours`, `480` and `410` (410 is 85 percent of 480).
 
 Before the night: the Ghidra project must be fresh. On 2026-11-24 the session hook prints "function starts changed, run tools/rebuild-ghidra.sh" and "ghidra-mcp: down". With that state both prompts stop in their first check, which is the intended result.
 
@@ -30,7 +30,7 @@ Before the night: the Ghidra project must be fresh. On 2026-11-24 the session ho
 
 ## Prompt A (after R1 to R9 are built)
 
-    /goal Work unattended on matcher batches until the time limit of step 2 ends, as docs/WORKFLOW.md ("An unattended run") and ADR-0023 say. Read that section first, and read it again after each compaction.
+    Work unattended on matcher batches until the time limit of step 2 ends, as docs/WORKFLOW.md ("An unattended run") and ADR-0023 say. Read that section first, and read it again after each compaction.
 
     Nobody will answer a question or grant a permission during this run. Never end a turn with a question. For a choice that the documents do not decide, take the option that changes less and write a "GUESS:" line in build/overnight/journal.md. For a thing that only the user can do, write a "USER:" line there and continue with other work.
 
@@ -50,7 +50,7 @@ Before the night: the Ghidra project must be fresh. On 2026-11-24 the session ho
 
 Gaps of prompt B against the design: no deny rules, so the "not permitted" list is only text. No `status` command, so the stall of a matcher is not detected. No hook line, so after a compaction the lead depends on the goal text and the journal. The branch name `match/night-<date>` does not follow `docs/agents/workflow.md`. The prompt runs many batches in one session, which `docs/agents/workflow.md` line 5 does not allow today: the user's prompt is the permission for it.
 
-    /goal Work unattended on matcher batches until 8 hours have passed since the start time that you record in step 1. Nobody will answer a question or grant a permission during this run. Never end a turn with a question.
+    Work unattended on matcher batches until 8 hours have passed since the start time that you record in step 1. Nobody will answer a question or grant a permission during this run. Never end a turn with a question.
 
     Rules: AGENTS.md, docs/WORKFLOW.md ("Matching", "A matcher's worktree", "End of a batch") and .claude/agents/matcher.md. Read them first and again after each compaction, and read build/overnight/journal.md after each compaction.
 

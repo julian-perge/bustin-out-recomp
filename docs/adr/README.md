@@ -16,7 +16,7 @@ Each decision about method or architecture gets a numbered file with Status, Dat
 | [0010](0010-subagents-run-on-sonnet-in-small-batches.md) | Namer and reviewer agents run on Sonnet, in batches of 25 functions | Accepted |
 | [0011](0011-matched-tier-names.md) | A matched function takes the `matched` tier, with its source file as evidence | Accepted |
 | [0012](0012-gen-trivial-claims.md) | gen_trivial reads claims from the sources and lists only unclaimed units | Accepted |
-| [0013](0013-no-hand-written-compiler-code.md) | A match never hand-writes code the compiler generates, and gen_trivial shapes are reviewed before use | Accepted |
+| [0013](0013-no-hand-written-compiler-code.md) | A match never hand-writes code the compiler generates, and gen_trivial shapes are reviewed before use | Accepted; ADR-0024 adds one case |
 | [0014](0014-agent-skills-workflow-replaces-superpowers.md) | The repo moves to the agent-skills workflow on GitHub issues, and the superpowers documents are retired | Accepted |
 | [0015](0015-agents-md-is-the-entry-file.md) | `AGENTS.md` is the agent entry file, and `CLAUDE.md` imports it | Accepted |
 | [0016](0016-one-fresh-public-commit.md) | The public repo starts from one fresh commit, and `config/pre-public-commits.txt` lists the hashes of the private history | Accepted |
@@ -27,3 +27,4 @@ Each decision about method or architecture gets a numbered file with Status, Dat
 | [0021](0021-generated-session-state-and-ghidra-freshness.md) | The session hook generates the state of the work, the `ghidra-writer` label names the Ghidra writer, and a sync stamp shows whether a Ghidra project is level | Accepted; points 8 and 9 are amended by ADR-0022 |
 | [0022](0022-function-hash-covers-function-starts.md) | The functions hash of the sync stamp covers only the function starts, so a function rename asks for `sync apply` and not for a rebuild | Accepted |
 | [0023](0023-unattended-run.md) | An unattended run: one session runs matcher batches on a run branch `match/night-<date>` with a draft pull request, the user merges it, and no sandbox is used | Accepted |
+| [0024](0024-virtual-base-override-needs-its-thunk.md) | An override that only vtordisp thunks reach is matched only with a `matched` row of one of its thunks, and is parked as `source shape` without it | Accepted |

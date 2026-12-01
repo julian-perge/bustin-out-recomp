@@ -321,6 +321,42 @@ def test_prompt_a_states_the_run_length_only_in_the_start_command():
     assert 'bodecomp.overnight start 8h"' in prompt
 
 
+def test_agents_name_the_try_command_the_denial_report_and_the_thunk_rule():
+    for name in ("matcher", "reviewer"):
+        text = read(f".claude/agents/{name}.md")
+        assert "bodecomp.match try" in text, name
+        assert "name each denial" in text, name
+        assert "(ADR-0024)" in text, name
+    reviewer = read(".claude/agents/reviewer.md")
+    assert "Make no link and no copy of the repo" in reviewer
+
+
+def test_matcher_writes_the_state_file_after_each_match_run():
+    text = read(".claude/agents/matcher.md")
+    rule = "After each run of `bodecomp.match` or `bodecomp.match try`, write"
+    assert rule + " `build/batch-state.txt`" in text
+
+
+def test_unattended_run_sets_the_goal_by_hand_and_checks_status_while_it_waits():
+    text = read("docs/WORKFLOW.md")
+    part = text.split("## An unattended run", 1)[1].split("\n## ", 1)[0]
+    assert "types `/goal ` by hand" in part
+    assert "so the user then types `continue`" in part
+    assert "13. **Waiting.**" in part
+    assert "at most 10 minutes, and run `status` after each step" in part
+    assert "A permission that auto mode blocks for a matcher or a reviewer" in part
+    assert "with no verdict (rule 12) or after a blocked action" in part
+
+
+def test_the_prompt_blocks_hold_the_condition_without_the_goal_word():
+    text = read("docs/research/11-overnight-prompt.md")
+    assert "type `/goal ` by hand" in text
+    for name in ("## Prompt A", "## Prompt B"):
+        body = text.split(name, 1)[1].split("\n## ", 1)[0]
+        first = next(line for line in body.split("\n") if line.startswith("    "))
+        assert first.startswith("    Work unattended"), name
+
+
 def gate_chain():
     return " && ".join(shlex.join(command) for command in GATE)
 
