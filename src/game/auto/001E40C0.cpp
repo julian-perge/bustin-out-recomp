@@ -16,6 +16,7 @@ struct S_001E40C0
 };
 
 // 0x001E40C0
+// parked: source shape
 int S_001E40C0::FUN_001e40c0()
 {
     S_001E40C0_Owner* o = *(S_001E40C0_Owner**)((char*)this - 0x5ec);

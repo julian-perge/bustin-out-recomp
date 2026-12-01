@@ -135,6 +135,7 @@ Check:
 S1 Plausible source
 
 - The source reads like C++ written in 2003 for VC71, not a transliteration of the disassembly. It writes nothing by hand that VC71 generates itself, such as a vtable pointer store, a this-adjusting thunk, an exception-handling frame or a deleting destructor; a match that does is a fail (ADR-0013).
+- A function under a `scaffold` line is a constructor or a destructor with an empty body, in a source that claims a thunk with a `generated` line. A scaffold function with a statement in its body, or in a source with no such claim, is a fail (ADR-0024).
 - Look for inline assembly, `#pragma` tricks and code whose only purpose is to steer the compiler; any of these voids the match.
 - When the task is a gen_trivial shape rather than a batch, you get the shape's generated source for one example address. Check it against the rules above with that address's disassembly, and give a pass or fail for the shape.
 

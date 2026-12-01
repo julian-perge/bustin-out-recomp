@@ -63,6 +63,7 @@ struct S_001AE820
 };
 
 // 0x001AE820
+// parked: source shape
 short S_001AE820::FUN_001AE820(int i)
 {
     return (*(short**)((char*)this - 0x14C))[i];

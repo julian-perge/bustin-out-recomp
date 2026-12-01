@@ -10,7 +10,7 @@ Where to start reading in the repo's tooling. [ARCHITECTURE.md](ARCHITECTURE.md)
 | --- | --- | --- |
 | Why is a function not `matched`? | `bodecomp/match.py` | `config/functions.csv` (the `detail` column), the unit in `build/target/units/`, [WORKFLOW.md](WORKFLOW.md) "Matching" |
 | Where does a name come from? | `config/symbols.txt` (the tier and evidence columns) | `bodecomp/names.py`, `bodecomp/libmatch.py`, `bodecomp/sync.py`, [ADR-0002](adr/0002-text-is-the-source-of-truth.md) |
-| How is a source paired with its original function? | `bodecomp/match.py` | The address comment, `declared` and `generated` lines in [WORKFLOW.md](WORKFLOW.md) "Matching" |
+| How is a source paired with its original function? | `bodecomp/match.py` | The address comment and the `declared`, `generated` and `scaffold` lines in [WORKFLOW.md](WORKFLOW.md) "Matching" |
 | Where did a small function's source come from? | `bodecomp/trivial.py` | `src/game/trivial/`, [ADR-0012](adr/0012-gen-trivial-claims.md), [ADR-0013](adr/0013-no-hand-written-compiler-code.md) |
 | How are the target objects cut from `.text`? | `tools/delink.sh` | `bodecomp/split.py`, `bodecomp/unitsplit.py`, `bodecomp/relink.py`, [ADR-0006](adr/0006-per-unit-objects-and-the-relink-gate.md) |
 | Which compiler and flags build the sources? | `bodecomp/cl.py` | `bodecomp/match.py`, [ADR-0004](adr/0004-toolchain-and-default-flags.md), [ADR-0017](adr/0017-default-flags-gain-gx.md) |

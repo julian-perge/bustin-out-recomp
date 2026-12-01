@@ -27,6 +27,7 @@ struct S_001AEF90
 };
 
 // 0x001AEF90
+// parked: source shape
 int S_001AEF90::FUN_001aef90(short x)
 {
     return (*(S_001AEF90_Target**)((char*)this - 0x9c))->FUN_s18(x);

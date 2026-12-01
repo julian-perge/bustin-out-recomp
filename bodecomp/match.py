@@ -24,6 +24,7 @@ UNIT_DIR = Path("build/target/units")
 TARGET_SYMBOLS = Path("build/target/symbols.tsv")
 BUILD = Path("build/match")
 TRIAL = Path("build/try")
+TRIVIAL = Path("src/game/trivial")
 XBE = Path("orig/default.xbe")
 FLAGS = ("/O2", "/G7", "/arch:SSE", "/GX")
 HEADER = ("address", "status", "source", "score", "detail")
@@ -46,6 +47,13 @@ GENERATED_LINE = re.compile(r"^//\s*generated:\s*(.*?)\s*$")
 GENERATED_BODY = re.compile(r"0x([0-9A-Fa-f]{8})")
 DECLARED_LINE = re.compile(r"^//\s*declared:\s*(.*?)\s*$")
 DECLARED_BODY = re.compile(r"0x([0-9A-Fa-f]{8})\s+(.+)")
+SCAFFOLD_LINE = re.compile(r"^//\s*scaffold:\s*(.*?)\s*$")
+BY_TARGET = "by its jump target"
+# A vtordisp thunk: `sub ecx,[ecx-4]`, then no more or one add or sub of an
+# 8-bit or a 32-bit value to ECX, then a jump.
+THUNK = re.compile(
+    rb"\x2b\x49\xfc(?:\x83[\xc1\xe9].|\x81[\xc1\xe9].{4})?\xe9", re.DOTALL
+)
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 INCLUDE_LINE = re.compile(r'^\s*#\s*include\s*"([^"]+)"')
 AUTO_ADDRESS = re.compile(r"^(?:FUN|DAT|LAB)_([0-9A-Fa-f]{8})$")
@@ -97,6 +105,12 @@ def scan_source(path: Path, text: str) -> tuple[list[Marked], list[str]]:
             else:
                 problems.append(
                     f"{path}:{i + 1}: generated needs one 8-digit 0xADDRESS"
+                )
+            continue
+        if s := SCAFFOLD_LINE.match(line.strip()):
+            if not decorated_prefixes(s.group(1))[0].startswith(("??0", "??1")):
+                problems.append(
+                    f"{path}:{i + 1}: scaffold takes only a constructor or a destructor"
                 )
             continue
         m = ADDRESS_LINE.match(line.strip())
@@ -530,7 +544,8 @@ def run(
     sources = sorted({m.source for m in marked})
     with ThreadPoolExecutor(max_workers=jobs or os.cpu_count()) as pool:
         results = [r for found in pool.map(check, sources) for r in found]
-    return sorted(settle_jumps(results), key=lambda r: r.address), []
+    results = require_thunks(settle_jumps(results), thunk_targets(root, xbe))
+    return sorted(results, key=lambda r: r.address), []
 
 
 def try_sources(
@@ -562,7 +577,53 @@ def try_sources(
         results += check_source(
             root, source, group, xbe, table, entries, compile, output
         )
-    return settle_jumps(results), []
+    return require_thunks(settle_jumps(results), thunk_targets(root, xbe)), []
+
+
+def thunk_target(address: int, code: bytes) -> int | None:
+    m = THUNK.match(code)
+    if not m or len(code) < m.end() + 4:
+        return None
+    jump = int.from_bytes(code[m.end() : m.end() + 4], "little", signed=True)
+    return address + m.end() + 4 + jump
+
+
+def thunk_targets(root: Path, xbe: Xbe) -> dict[int, list[int]]:
+    """Give each function that a vtordisp thunk of the original jumps to."""
+    targets: dict[int, list[int]] = {}
+    for unit in sorted((root / UNIT_DIR).glob("*.obj")):
+        address = int(unit.stem, 16)
+        try:
+            target = thunk_target(address, xbe.read(address, 14))
+        except ValueError:
+            continue
+        if target is not None:
+            targets.setdefault(target, []).append(address)
+    return targets
+
+
+def require_thunks(
+    results: list[Result], targets: dict[int, list[int]]
+) -> list[Result]:
+    # A function that a vtordisp thunk jumps to is an override of a virtual
+    # base's function, so its class must build that thunk (ADR-0024). The
+    # sources of bodecomp.trivial are free functions with no class, and they
+    # keep their rows until their classes are declared.
+    status = {r.address: r.status for r in results}
+    required = []
+    for r in results:
+        thunks = targets.get(r.address, [])
+        if (
+            r.status == "matched"
+            and thunks
+            and not r.source.is_relative_to(TRIVIAL)
+            and not any(status.get(a) == "matched" for a in thunks)
+        ):
+            claims = ", ".join(f"0x{a:08X}" for a in thunks)
+            detail = f"no thunk that jumps here is matched: {claims}"
+            r = replace(r, status="nonmatching", detail=detail)
+        required.append(r)
+    return settle_jumps(required)
 
 
 def settle_jumps(results: list[Result]) -> list[Result]:
@@ -633,6 +694,7 @@ def check_source(
             status, detail = "parked", m.parked
         results.append(Result(m.address, status, source, score, detail))
     # The checks above reach compiler-generated code, so the claims come last.
+    by_target = reach_by_target(root / source, group, symbols, coff, resolver)
     for m in group:
         if not m.generated:
             continue
@@ -644,8 +706,47 @@ def check_source(
             results.append(Result(m.address, "nonmatching", source, "", problem))
         else:
             jump = resolver.jumps.get(m.address)
-            results.append(Result(m.address, "matched", source, "100.0", "", jump))
+            detail = BY_TARGET if m.address in by_target else ""
+            results.append(Result(m.address, "matched", source, "100.0", detail, jump))
     return results
+
+
+def reach_by_target(
+    path: Path,
+    group: list[Marked],
+    symbols: dict[Marked, Symbol],
+    coff: Coff,
+    resolver: Resolver,
+) -> set[int]:
+    """Compare each claimed thunk that no check reached, and give those equal."""
+    # A scaffold line names a constructor or a destructor that the source
+    # defines with no address comment, only so that VC71 emits the vtable of
+    # the class and its thunks. No checked code refers to such a thunk. So the
+    # claim is compared at its own address with each thunk of a function that
+    # has an address comment, and the jump must go to that function.
+    lines = path.read_text().splitlines()
+    if not any(SCAFFOLD_LINE.match(line.strip()) for line in lines):
+        return set()
+    prefixes = [p for m in symbols for p in decorated_prefixes(m.name)]
+    thunks = [
+        s.name
+        for s in coff.symbols
+        if s.section > 0
+        and s.type == FUNCTION_TYPE
+        and any(s.name.startswith(p + "$") for p in prefixes)
+    ]
+    equal = set()
+    for m in group:
+        if not m.generated or m.address in resolver.checked:
+            continue
+        for name in thunks:
+            try:
+                resolver.site(name, 0, m.address)
+            except Unresolved:
+                continue
+            equal.add(m.address)
+            break
+    return equal
 
 
 def render_csv(results: list[Result]) -> str:

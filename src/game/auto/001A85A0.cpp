@@ -53,6 +53,7 @@ struct Base_001A85A0
 };
 
 // 0x001A85A0
+// parked: source shape
 int S_001A85A0::FUN_001a85a0()
 {
     Owner_001A85A0* o = ((Base_001A85A0*)((char*)this - 0x68))->owner;
