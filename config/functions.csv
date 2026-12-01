@@ -4236,7 +4236,7 @@ address,status,source,score,detail
 0x00219580,matched,src/game/auto/00219580.cpp,100.0,
 0x002195A0,matched,src/game/night4b1/night4b1.cpp,100.0,
 0x002195D0,matched,src/game/auto/002195D0.cpp,100.0,
-0x002195F0,parked,src/game/night4b1/night4b1.cpp,58.8,source shape
+0x002195F0,matched,src/game/night4b1/night4b1.cpp,100.0,
 0x00219700,matched,src/game/trivial/0021.cpp,100.0,
 0x00219710,matched,src/game/trivial/0021.cpp,100.0,
 0x00219780,matched,src/game/auto/0021.cpp,100.0,

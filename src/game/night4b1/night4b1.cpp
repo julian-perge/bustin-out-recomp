@@ -50,16 +50,15 @@ struct S_002195F0
 };
 
 // 0x002195F0
-// parked: source shape
 int S_002195F0::fn_002195F0()
 {
     int v = b + a;
     if (v >= 12)
     {
-        if (!flag)
-            return 11;
-        v = 2;
-        v -= 12;
+        if (flag)
+            v -= 12;
+        else
+            v = 11;
     }
     return v;
 }
