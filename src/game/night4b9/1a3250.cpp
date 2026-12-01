@@ -7,6 +7,7 @@ struct Obj_001A3250
 };
 
 // 0x001A3250
+// parked: source shape
 void Obj_001A3250::FUN_001a3250(int i, unsigned short v, int f)
 {
     if (f == 0)

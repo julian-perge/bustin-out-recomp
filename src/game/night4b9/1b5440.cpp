@@ -4,6 +4,7 @@ struct Obj_001B5440
 };
 
 // 0x001B5440
+// parked: source shape
 void Obj_001B5440::FUN_001b5440(int v)
 {
     char* t = (char*)this;
