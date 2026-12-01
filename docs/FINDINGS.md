@@ -1439,3 +1439,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 5, 2026-12-01)
 - Evidence: 0x00129640 needs a `V(float)` constructor, and plain member stores build 16 of 36 bytes and score 0.0. 0x000E0640 without the local `E* e = *it` scores 66.7. 0x002131F0 without `int t = m_3` scores 14.3. 0x00078C40 as `return a && b && ...` scores 69.2 and matches only as `if (...) return true; return false;`. 0x00147690 has a draft in src/m0 that the tool skips, so batch 5 holds its own copy of the source.
 - Revisit when: never.
+
+## F-0207 0x001852F0, 0x00048CE0 and 0x00035A90 each hold a tail that has no Ghidra function
+- Status: open
+- Addresses: 0x001852F0, 0x00185300, 0x00048CE0, 0x00048CF0, 0x00048D00, 0x00035A90, 0x00035AB0
+- Checked: ghidra-mcp read_memory, disassemble_function and get_xrefs_to by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: 0x001852F0 is 16 bytes and 0x00185300 holds 20 more (`mov eax,[esp+8]; lea ecx,[eax+eax*8+2]; mov eax,[esp+4]; shr eax,cl; and eax,0x1ff; ret`). 0x00048CE0 is 16 bytes, followed by a 16-byte function at 0x00048CF0 (a call with 0x10 pushed) and `mov eax,[esp+8]; ret` at 0x00048D00. 0x00035A90 is 32 bytes followed by `e9 8b d5 0e 00` at 0x00035AB0. disassemble_function finds no function at the tail addresses, and get_xrefs_to for 0x00185300 is empty. The scores 44.4, 43.2 and 86.5 equal 16 of 36, 16 of 37 and 32 of 37 bytes. This is the pattern of F-0203.
+- Next: a task with the ghidra-writer label creates the tail functions (tools/create-functions.sh, server stopped). Then add address comments to the tails and expect 100.0.
+
+## F-0208 0x0021A130, 0x0021A3D0 and 0x0017D2A0 match in a more plausible form than the batch wrote
+- Status: confirmed
+- Addresses: 0x0021A130, 0x0021A3D0, 0x0017D2A0
+- Checked: test `bodecomp.match try` by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: `It FUN(It first, It last, const int* v)` returning `first` by value matches 0x0021A130 at 100.0 when `It` holds one pointer and has a default and a copy constructor. A `const int& v` variant also matches. Without the constructors it scores 55.6. The batch wrote an explicit out pointer, which transliterates the hidden return, so the reviewer failed it. For 0x0017D2A0, `while (n--) (p++)->slot5(0);` matches at 100.0, and the batch wrote `if (n) do { ... } while (--n);`. The pad of 0x1c bytes before the virtual declarations is only a filler, because VC71 puts the vtable pointer at offset 0. The lead parked the three functions as source shape with their sources kept.
+- Next: rewrite the three sources in these forms, and claim them as matched.
+
+## F-0209 0x001AE480, 0x001E4200 and 0x001C2F00 are accessors of a class with virtual bases
+- Status: open
+- Addresses: 0x001AE480, 0x001E4200, 0x001C2F00
+- Checked: ghidra-mcp disassembly and get_xrefs_to by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: Each function reads at a negative offset from `this` ([ecx-0x150], [ecx-0x5ec], [ecx-0x28]). The callers of 0x001AE480 and 0x001E4200 are vtordisp thunks (`sub ecx,[ecx-4]; jmp`). 0x001AE480 and 0x001E4200 reach 100.0 in bytes with a hand-read virtual-base table. 0x001C2F00 scores 27.8 in five forms. The pattern of F-0120 and F-0168 applies.
+- Next: match them when a real class layout with a virtual base exists.
