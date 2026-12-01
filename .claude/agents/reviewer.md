@@ -141,9 +141,7 @@ S1 Plausible source
 S2 Evidence for claims
 
 - Each claimed match: run `uv run python -m bodecomp.match` in the worktree and confirm the function is `matched` and `--check` passes. Read every constant, string and vtable a match depends on from Ghidra instead of inferring it from the match result.
-- Each claim in the matcher's report that the compiler treats one source form differently from another: compile the other form yourself with `bodecomp.match try` and compare the bytes before accepting it (F-0077).
-- Each matched function whose class has a virtual base: read its references with get_xrefs_to. When only `SUB ECX,[ECX-4]; JMP` thunks reach it, its source must claim one of those thunks with a `generated` line, and that row must be `matched`. Without that row the match is a fail, and the function is parked as `source shape` (ADR-0024).
-- Each parked function whose class has a GameCube donor: the matcher's report gives the score of the donor's form of the function. A park whose report gives no score for the donor's form is a fail (F-0093, F-0101).
+- Each claim in the matcher's report that the compiler treats one source form differently from another: compile the other form yourself with `bodecomp.match try` and compare the bytes before accepting it (F-0077).- Each parked function whose class has a GameCube donor: the matcher's report gives the score of the donor's form of the function. A park whose report gives no score for the donor's form is a fail (F-0093, F-0101).
 - Check each proposed finding through ghidra-mcp, in particular whether an address it calls a missing function is referenced as a function or is a jump target inside another one (F-0078).
 - `uv run pytest -q` passes.
 

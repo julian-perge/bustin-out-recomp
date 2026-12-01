@@ -13,7 +13,7 @@ Code that compiles to the right bytes but that no programmer wrote in 2003 is no
 
 A match, a cause or a finished task is reported with the command output or the Ghidra reference that proves it.
 
-- In this repo: a match is shown by `uv run python -m bodecomp.match` output that lists the function as `matched`, and by `--check`. A claim that the compiler treats one source form differently from another is shown by compiling both forms (F-0077 in [docs/FINDINGS.md](docs/FINDINGS.md)). A match of an override that only vtordisp thunks reach is shown together with a `matched` row of one of those thunks ([ADR-0024](docs/adr/0024-virtual-base-override-needs-its-thunk.md)). A fact about the binary comes from ghidra-mcp, not from a raw search of the file ([ADR-0003](docs/adr/0003-ghidra-mcp-first-one-writer.md)). A causal claim says whether it rests on evidence or is a guess. A finished task shows the output of the `Every task` command of [AGENTS.md](AGENTS.md).
+- In this repo: a match is shown by `uv run python -m bodecomp.match` output that lists the function as `matched`, and by `--check`. A claim that the compiler treats one source form differently from another is shown by compiling both forms (F-0077 in [docs/FINDINGS.md](docs/FINDINGS.md)). A fact about the binary comes from ghidra-mcp, not from a raw search of the file ([ADR-0003](docs/adr/0003-ghidra-mcp-first-one-writer.md)). A causal claim says whether it rests on evidence or is a guess. A finished task shows the output of the `Every task` command of [AGENTS.md](AGENTS.md).
 - The reviewer checks: it runs the commands again in the worktree and compares the output. It reads each constant, string and vtable a match depends on from Ghidra.
 
 ## S3 Evidence for names

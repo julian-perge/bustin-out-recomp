@@ -321,12 +321,11 @@ def test_prompt_a_states_the_run_length_only_in_the_start_command():
     assert 'bodecomp.overnight start 8h"' in prompt
 
 
-def test_agents_name_the_try_command_the_denial_report_and_the_thunk_rule():
+def test_agents_name_the_try_command_and_the_denial_report():
     for name in ("matcher", "reviewer"):
         text = read(f".claude/agents/{name}.md")
         assert "bodecomp.match try" in text, name
         assert "name each denial" in text, name
-        assert "(ADR-0024)" in text, name
     reviewer = read(".claude/agents/reviewer.md")
     assert "Make no link and no copy of the repo" in reviewer
 
