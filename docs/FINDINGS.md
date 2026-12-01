@@ -1243,3 +1243,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassemble_function, and test `bodecomp.match` with about 20 scratch variants (night batch 4, 2026-12-01)
 - Evidence: The original reads a 15-bit value and bit 15 of the dword at this+0. If the value is 1, it runs `shr eax,0xf; not al; test cl,al; jnz` to a path that returns 0, and otherwise returns the value. `type == 1 && Flag()` with a `bool` accessor gives no `not` (the parked source, 56.7%). Explicit `type & ~flag` forms add mask instructions or lose the register layout. `bool`, `short` and signed bit fields also fail.
 - Next: look for the same `not al; test cl,al` sequence in other functions, to find a shared inline function or the flag type.
+
+## F-0179 0x001B0230 gives the target instructions with the member read directly in the loop test
+- Status: confirmed
+- Addresses: 0x001B0230
+- Checked: ghidra-mcp disassemble_function, and the reviewer's scratch compile with the `bodecomp.match` flags, compared by objdump instructions (night batch 5, 2026-12-01). Not checked with `bodecomp.match`.
+- Evidence: `if (mask) { unsigned bit = 1; while ((mask & bit) != bit) bit <<= 1; return bit; } return 0;` gives the target instructions. A form with an inline `HasAll(value, bit)` helper and a local copy of `mask` gives `mov edx,eax; and edx,ecx` where the target has `mov edx,ecx; and edx,eax`. The two changes were not tested separately. The batch's register-tie park was wrong, so the claim was removed.
+- Next: add the direct form in a later batch and check it with `bodecomp.match`.
+
+## F-0180 The unit of 0x001F0B80 holds a second body at 0x001F0B90 where Ghidra has no function
+- Status: open
+- Addresses: 0x001F0B80, 0x001F0B90
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 5, 2026-12-01)
+- Evidence: `config/symbols.txt` gives 0x001F0B80 16 bytes, and it ends with `ret` at 0x001F0B8F. At 0x001F0B90 the bytes are `C7 01 00000000 C7 41 04 00000000 C3`, then `CC CC`. Ghidra returns no reference to either address, so that 0x001F0B90 is a separate function rests on the bytes alone. The parked source scores 53.3%. This is the same kind of case as F-0173.
+- Next: with the Ghidra writer, create a function at 0x001F0B90, regenerate the units, remove the park line and match both. The reviewer suggests a constructor for 0x001F0B80 and a `void` method for 0x001F0B90.
+
+## F-0181 0x001A94E0 and 0x001FC400 match as virtual-base overrides that thunks reach
+- Status: confirmed
+- Addresses: 0x001A94E0, 0x001FC400, 0x001AE3C0, 0x001B5DE0, 0x001E3810, 0x001FC990, 0x001B65A0
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 5, 2026-12-01)
+- Evidence: 0x001AE3C0, 0x001B5DE0 and 0x001E3810 jump to 0x001A94E0, and 0x001FC990 and 0x001B65A0 jump to 0x001FC400. Data refers to each thunk. Both match as `struct S : A, virtual B`. This extends F-0168, F-0170 and F-0174. The layouts are placeholders, that they are the original layouts is a guess, and the built thunks were not compared with the originals.
+- Revisit when: the classes get real layouts.
+
+## F-0182 0x001B0B90 needs an `if` that returns true, then `return false`
+- Status: confirmed
+- Addresses: 0x001B0B90
+- Checked: test `bodecomp.match`, and the reviewer's scratch compile (night batch 5, 2026-12-01)
+- Evidence: `if (type == 1 || type == 7 || type == 8 || type == 9) return true; return false;` matches. A direct return of the `||` expression as `bool` gives `xor eax,eax` and `mov eax,1` where the target has `xor al,al` and `mov al,1`. A `switch` scored 40.0%.
+- Revisit when: a more natural form gives the same bytes.
