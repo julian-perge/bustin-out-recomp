@@ -1159,3 +1159,115 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: `bodecomp.match` by the matcher (2026-11-25); the lead's compiles of 19 forms with the default flags in a scratch root, and `uv run python -m bodecomp.match` on the committed form (2026-11-30); a reviewer's compiles of the returned compare and the `if` form, and its pass of the `if` form under S1 (2026-11-30)
 - Evidence: The original ends with `cmp eax,edx; setge al` and no `xor ecx,ecx`. The matcher reported five forms that all build `xor ecx,ecx; setge cl; mov al,cl`, and night batch 4 of 2026-11-25 parked the function as unclassified. The five forms give the same scores again: `return i >= p->n - 2;` as a `bool`, an `int` local for `p->n - 2`, an inline helper that returns the compare, and that helper with an `unsigned char` return give 68.8%, with the first difference at +0x16. The inverted branch gives 18.8%. After `if (i < 0) return false;`, these forms give 100%: `if (i >= p->n - 2) return true; return false;`, `return i >= p->n - 2 ? true : false;`, `bool r = i >= p->n - 2; return r;`, `if (i < p->n - 2) return false; return true;`, an inline helper that holds the `if` form, and an `unsigned char` return of the compare itself. A `bool` result variable set in an `if` and an `else` gives 100% too. These forms do not match: an `int` return (56.2%), `!(i < p->n - 2)` (68.8%), `i < 0 ? false : i >= p->n - 2` (53.3%), `i >= 0 && i >= p->n - 2` (18.8%), and a nested `if` or `if (i >= 0 && i >= p->n - 2) return true;` (20.7%). The source now holds the `if` form with two returns, as 0x00164580 does (F-0148), and the function is matched. F-0143 and F-0163 record the same difference between a returned compare and a `? true : false` or a `bool` local.
 - Revisit when: a returned signed compare builds `setge al` with no `xor`.
+
+## F-0167 0x001F3310 matches with an iterator struct passed by const reference
+- Status: confirmed
+- Addresses: 0x001F3310
+- Checked: ghidra-mcp disassemble_function by the matcher and the reviewer; `bodecomp.match` by both; the reviewer's compile of the pointer-reference form (2026-12-01)
+- Evidence: A form with two `N*&` parameters, local copies and a `while` loop is 28 bytes but loads the first argument into EAX and not into ECX (first difference at +0x1; the matcher reports 92.9%). A struct that holds the node pointer and has `operator!=` and `operator++`, passed as two const references and walked with a `for` loop, gives 100%. That the original is an inlined distance function is a guess.
+- Revisit when: a list count of this shape matches with plain pointer parameters.
+
+## F-0168 0x001B6620 and 0x001C2750 are overrides that vtordisp thunks reach, and a virtual base gives their bytes
+- Status: confirmed
+- Addresses: 0x001B6620, 0x001B6610, 0x002F2924, 0x001C2750, 0x001ADFE0, 0x002F1F58
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and scratch compiles with `/O2 /G7 /arch:SSE /GX` that compared function bytes only, all by the reviewer (2026-12-01)
+- Evidence: 0x001B6610 is `sub ecx,[ecx-4]; jmp 0x001b6620`. 0x001ADFE0 is `sub ecx,[ecx-4]; add ecx,0x88; jmp 0x001c2750`. Data at 0x002F2924 and 0x002F1F58 holds the two thunk addresses. `struct S : A, virtual B` with a declared constructor and an override of B's virtual function gives the 28 bytes of both functions, and a thunk of the shape of 0x001B6610. For 0x001B6620, A is `{ virtual void a(); int p; short n; char pad[0x84-8]; }`. For 0x001C2750, A has a virtual base, `virtual void a();` and `char pad[0x14]`. The thunk with the 0x88 adjustment was not reproduced. A second non-virtual base also gives the function bytes, but it does not explain the thunks, so night batch 35 dropped both claims. This is the case of F-0087 and F-0120.
+- Revisit when: a compile with the full relocation check of `bodecomp.match` rejects the virtual-base form.
+
+## F-0169 The reviewer's source forms for 0x00165C40 and 0x001F10F0
+- Status: confirmed
+- Addresses: 0x00165C40, 0x001F10F0, 0x002ECB30, 0x002EECD0
+- Checked: ghidra-mcp get_xrefs_to and read_memory, and scratch compiles that compared function bytes only, all by the reviewer (2026-12-01)
+- Evidence: Data at 0x002ECB30 and 0x002EECD0 refers to 0x00165C40 among other function pointers in two parallel tables, so it is a virtual member function that does not use `this`. `struct S { virtual void f(V* o, float x, float y); };` with the body of the dropped free `__stdcall` form gives the same 28 bytes. At 0x001F10F0, `if (hit) hits++; total++;` gives the original 28 bytes, so a `total++` in each branch is not needed. Night batch 35 dropped both claims under S1.
+- Revisit when: a later batch claims these functions and `bodecomp.match` rejects these forms.
+
+## F-0170 0x001F8D50 matches as a virtual-base override that a vtordisp thunk reaches
+- Status: confirmed
+- Addresses: 0x001F8D50, 0x001FA220, 0x002F4E74
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 2, 2026-12-01)
+- Evidence: 0x001FA220 is `sub ecx,[ecx-4]; jmp 0x001f8d50`, and data at 0x002F4E74 refers to it. This is the thunk pattern of F-0168. The matching source is `struct S : A, virtual B` with a declared constructor. It calls slot 107 (offset 0x1AC) of a virtual base and returns the `short` at +0xA2 of the result. The class layout, unused slots and padding are placeholders, and that this is the original layout is a guess. The built thunk was not compared with 0x001FA220. A guess, not tested: the form also works for 0x001FA200, which F-0120 lists as parked.
+- Revisit when: the functions that F-0120 lists as parked are tried again, or the class gets a real layout.
+
+## F-0171 0x0012AF30 needs the bit-field clear written in both branches
+- Status: confirmed
+- Addresses: 0x0012AF30
+- Checked: test `bodecomp.match`, and the reviewer's scratch compiles with /O2 /G7 /arch:SSE /GX that compared function instructions only (night batch 2, 2026-12-01)
+- Evidence: `if (on) { bit8 = 0; bit13 = 1; } else bit8 = 0;` gives the original instructions. These forms do not: the clear before the `if`, after the `if`, before an early return, through an inline setter before the `if`, under `if (true)` after the `if`, and an `if (!on)` early return with the clear in both paths.
+- Revisit when: a more natural source form gives the same bytes.
+
+## F-0172 Four 29-byte vector getters take an out pointer
+- Status: confirmed
+- Addresses: 0x00037C10, 0x0012B350, 0x0012B370, 0x0012B390
+- Checked: test `bodecomp.match` (night batch 2, 2026-12-01)
+- Evidence: With a struct of three `int` members, `V f() { return m; }` does not give the target bytes (the matcher saw 33 bytes against 29). `void f(V* out) { *out = m; }` matches all four. A struct of floats and a struct with its own constructor were not tested.
+- Revisit when: a getter of this shape matches when it returns by value.
+
+## F-0173 The unit of 0x001436B0 holds a second function at 0x001436C0 that Ghidra has not created
+- Status: open
+- Addresses: 0x001436B0, 0x001436C0, 0x001436D0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: Ghidra ends 0x001436B0 with `RET 0x4` at 0x001436BD, and `config/symbols.txt` gives it 16 bytes. The bytes at 0x001436C0 are `6a 28 6a 28 e8 17 71 fe ff 83 c4 08 c3`. A hand decoding gives `push 0x28; push 0x28; call 0x0012A7E0; add esp,8; ret`. Three `cc` bytes follow. `get_xrefs_to` gives no reference to 0x001436B0 or 0x001436C0. That 0x001436C0 is a separate function rests on the bytes alone. The two parts total 29 bytes, and the parked source scores 55.2%, which is 16 of 29. This is the same kind of case as F-0124.
+- Next: with the Ghidra writer, create a function at 0x001436C0, regenerate the units, remove the park line from `src/game/auto/001436B0.cpp` and match again.
+
+## F-0174 Six more functions that vtordisp thunks reach match as virtual-base overrides
+- Status: confirmed
+- Addresses: 0x001A6D30, 0x001A9500, 0x001AEFC0, 0x001B6660, 0x001B74C0, 0x001E41D0, 0x001AE110, 0x001AE3D0, 0x001AEFB0, 0x001B6650, 0x001B74B0, 0x001E41C0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: Each of the six has a thunk `sub ecx,[ecx-4]; jmp` to it, and a table of function pointers holds each thunk. Thunks with an extra adjustment also jump to three of them: 0x001B5C10 and 0x001E3630 to 0x001A6D30, 0x001B5DF0 to 0x001A9500, 0x001B63C0 and 0x001E3DF0 to 0x001AEFC0. `struct S : A, virtual B` with a declared constructor and an override matches. 0x001B74C0 and 0x001E41D0 also need more virtual bases before B. This extends F-0168 and F-0170. The layouts, padding, unused slots and extra bases are placeholders, and that they are the original layout is a guess. The built thunks were not compared with the originals.
+- Revisit when: these classes get real layouts.
+
+## F-0175 Three getters convert a member pointer to a pointer to its second virtual base
+- Status: confirmed
+- Addresses: 0x0018EF60, 0x001AEFC0, 0x001B6660
+- Checked: ghidra-mcp disassemble_function and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: `return item;` matches all three when the return type is `R*` and `item` is a `D*`, with `struct D : X, virtual V, virtual R` where X holds only a vtable pointer. VC71 then emits the null test and the vbtable lookup. That the original classes have this shape is a guess.
+- Revisit when: the type of the member is identified.
+
+## F-0176 Three 29-byte functions are a null-checked placement-new copy
+- Status: confirmed
+- Addresses: 0x001B1130, 0x001DB770, 0x001DB790, 0x001B4740
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 3, 2026-12-01)
+- Evidence: A cdecl `void f(V* p, const V& v) { new (p) V(v); }`, with an inline placement `operator new` and a struct of three `int` members, matches all three. 0x001B4740 calls 0x001B1130 and then adds 0xC to its end pointer. A guess: they are the construct helper of a vector with 12-byte elements. Ghidra has no reference to 0x001DB770 or 0x001DB790.
+- Revisit when: the element types are identified.
+
+## F-0177 Bit-field tests in 0x00082960 and 0x000A2A10 need an inline accessor
+- Status: confirmed
+- Addresses: 0x00082960, 0x000A2A10, 0x002E727C
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, test `bodecomp.match`, and the reviewer's scratch compiles (night batch 4, 2026-12-01)
+- Evidence: For 0x00082960, an inline accessor for the bit field matches, with or without `const`, and with an `unsigned int` or `bool` return. A direct `data->flag` read loads the pointer into ECX, but the original keeps EAX for both loads. This is the accessor case of F-0092. For 0x000A2A10, two inline `bool` accessors on one-bit fields at +0x1C match, and `if (first && second)` on the fields does not. The matching source for 0x000A2A10 also has two bases, where the second base is at +0x7C and has the tail-called virtual function. That the original classes have these layouts is a guess.
+- Revisit when: the classes get real layouts.
+
+## F-0178 0x00111620 is parked: no tried form gives `not al; test cl,al`
+- Status: open
+- Addresses: 0x00111620
+- Checked: ghidra-mcp disassemble_function, and test `bodecomp.match` with about 20 scratch variants (night batch 4, 2026-12-01)
+- Evidence: The original reads a 15-bit value and bit 15 of the dword at this+0. If the value is 1, it runs `shr eax,0xf; not al; test cl,al; jnz` to a path that returns 0, and otherwise returns the value. `type == 1 && Flag()` with a `bool` accessor gives no `not` (the parked source, 56.7%). Explicit `type & ~flag` forms add mask instructions or lose the register layout. `bool`, `short` and signed bit fields also fail.
+- Next: look for the same `not al; test cl,al` sequence in other functions, to find a shared inline function or the flag type.
+
+## F-0179 0x001B0230 gives the target instructions with the member read directly in the loop test
+- Status: confirmed
+- Addresses: 0x001B0230
+- Checked: ghidra-mcp disassemble_function, and the reviewer's scratch compile with the `bodecomp.match` flags, compared by objdump instructions (night batch 5, 2026-12-01). Not checked with `bodecomp.match`.
+- Evidence: `if (mask) { unsigned bit = 1; while ((mask & bit) != bit) bit <<= 1; return bit; } return 0;` gives the target instructions. A form with an inline `HasAll(value, bit)` helper and a local copy of `mask` gives `mov edx,eax; and edx,ecx` where the target has `mov edx,ecx; and edx,eax`. The two changes were not tested separately. The batch's register-tie park was wrong, so the claim was removed.
+- Next: add the direct form in a later batch and check it with `bodecomp.match`.
+
+## F-0180 The unit of 0x001F0B80 holds a second body at 0x001F0B90 where Ghidra has no function
+- Status: open
+- Addresses: 0x001F0B80, 0x001F0B90
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory, and test `bodecomp.match` (night batch 5, 2026-12-01)
+- Evidence: `config/symbols.txt` gives 0x001F0B80 16 bytes, and it ends with `ret` at 0x001F0B8F. At 0x001F0B90 the bytes are `C7 01 00000000 C7 41 04 00000000 C3`, then `CC CC`. Ghidra returns no reference to either address, so that 0x001F0B90 is a separate function rests on the bytes alone. The parked source scores 53.3%. This is the same kind of case as F-0173.
+- Next: with the Ghidra writer, create a function at 0x001F0B90, regenerate the units, remove the park line and match both. The reviewer suggests a constructor for 0x001F0B80 and a `void` method for 0x001F0B90.
+
+## F-0181 0x001A94E0 and 0x001FC400 match as virtual-base overrides that thunks reach
+- Status: confirmed
+- Addresses: 0x001A94E0, 0x001FC400, 0x001AE3C0, 0x001B5DE0, 0x001E3810, 0x001FC990, 0x001B65A0
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to, and test `bodecomp.match` (night batch 5, 2026-12-01)
+- Evidence: 0x001AE3C0, 0x001B5DE0 and 0x001E3810 jump to 0x001A94E0, and 0x001FC990 and 0x001B65A0 jump to 0x001FC400. Data refers to each thunk. Both match as `struct S : A, virtual B`. This extends F-0168, F-0170 and F-0174. The layouts are placeholders, that they are the original layouts is a guess, and the built thunks were not compared with the originals.
+- Revisit when: the classes get real layouts.
+
+## F-0182 0x001B0B90 needs an `if` that returns true, then `return false`
+- Status: confirmed
+- Addresses: 0x001B0B90
+- Checked: test `bodecomp.match`, and the reviewer's scratch compile (night batch 5, 2026-12-01)
+- Evidence: `if (type == 1 || type == 7 || type == 8 || type == 9) return true; return false;` matches. A direct return of the `||` expression as `bool` gives `xor eax,eax` and `mov eax,1` where the target has `xor al,al` and `mov al,1`. A `switch` scored 40.0%.
+- Revisit when: a more natural form gives the same bytes.
