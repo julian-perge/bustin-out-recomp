@@ -1383,3 +1383,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 3, 2026-12-01)
 - Evidence: 0x00040A60 as `return a || b || ...` scores 84.2 with the first difference at +0x1D, and `if (...) return true; return false;` matches. 0x0020DB00 matches as `while (p != end && (*p)->key != k) ++p; return p;` and as a for-loop with an inner `break`. The matcher's plain for-loop form scores 79.4.
 - Revisit when: the same shape needs one specific form.
+
+## F-0199 0x000FB260 and 0x001471C0 return int in the original and stay at 91.4
+- Status: open
+- Addresses: 0x000FB260, 0x001471C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: The target is 35 bytes and ends with a second dead `RET 4`. An `int` return builds 32 bytes and scores 91.4 in the plain, if/else and nested forms. A `bool` return builds 28 to 29 bytes and scores 2.9 to 54.3. The first difference is at +0x20. The two functions have the same body at different offsets.
+- Next: find a source form that emits the trailing `RET 4`, such as an inlined helper with a return.
+
+## F-0200 0x001AEEA0 matches in bytes with Flags() & 4, and the thunks block it
+- Status: open
+- Addresses: 0x001AEEA0, 0x001A9070, 0x001AEE90, 0x001B6380, 0x001E3DB0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: `bool f() { ...; return v->Flags() & 4; }` and the ternary form score 100.0 in bytes. `(Flags() >> 2) & 1` scores 88.9, as do `unsigned char` and `int` return types. `try` then reports that no thunk that jumps here is matched. 0x001A9070 has the same blocker: three vtordisp thunks (0x001AF000, 0x001B63E0, 0x001E3E10) have no matched row. Both functions read the virtual base by hand, and a real class with a virtual base is needed.
+- Next: identify the owning class from the thunk classes and build a scaffold form (ADR-0024).
+
+## F-0201 The 17.1 score of 0x001C2D80 and 0x001EFD50 has a first difference at +0x1
+- Status: open
+- Addresses: 0x001C2D80, 0x001EFD50
+- Checked: test `bodecomp.match try` by the reviewer, four more forms (night 4 batch 4, 2026-12-01)
+- Evidence: Helper methods, early returns, an `||` guard and a result local score 17.1, 17.1, 17.1 and 14.3. The built size is 33 or 34 bytes against 35, and the first difference is at +0x1. The matcher's claim that VC71 caches begin where the original reloads it cannot be the first difference.
+- Next: read the first bytes of the target and find what the first instruction pair is.
+
+## F-0202 Hand-written locals fix several loop shapes, and two placement-new forms also match
+- Status: confirmed
+- Addresses: 0x000F50C0, 0x000F5180, 0x000F5290, 0x001246D0, 0x001F0020, 0x001DB740, 0x001DBB30
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: For 0x000F5180, a pointer loop with a local `v = *p; if (v == n) return v;` scores 100.0. Without the local, `*p == n` with `return *p` scores 13.5, `return n` scores 22.9 and a while loop scores 12.2. A list walk that loads `S_Item* i = n->m_item` first matches 0x001246D0, and the bare form scores 67.5. A deque step needs `T** n = m_node - 1; m_node = n; m_first = *n;` (0x000F5290). For 0x001DB740, `new (dst) S(*src);` with a local `operator new(unsigned, void*)` scores 100.0, like `if (dst) *dst = *src;`. The same placement-new form scores 77.1 for the 0x001F0020 loop, where only the hand-written check matches.
+- Revisit when: a counterexample appears in another function.
