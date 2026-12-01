@@ -1,3 +1,4 @@
+// generated: 0x001AE3C0
 struct A_001A94E0
 {
     virtual void a();
@@ -27,4 +28,9 @@ bool S_001A94E0::FUN_001a94e0_slot(int* outX, int* outY)
         *outY = y;
     }
     return valid;
+}
+
+// scaffold: S_001A94E0::S_001A94E0
+S_001A94E0::S_001A94E0()
+{
 }

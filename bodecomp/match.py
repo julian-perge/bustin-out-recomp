@@ -46,6 +46,8 @@ GENERATED_LINE = re.compile(r"^//\s*generated:\s*(.*?)\s*$")
 GENERATED_BODY = re.compile(r"0x([0-9A-Fa-f]{8})")
 DECLARED_LINE = re.compile(r"^//\s*declared:\s*(.*?)\s*$")
 DECLARED_BODY = re.compile(r"0x([0-9A-Fa-f]{8})\s+(.+)")
+SCAFFOLD_LINE = re.compile(r"^//\s*scaffold:\s*(.*?)\s*$")
+BY_TARGET = "by its jump target"
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 INCLUDE_LINE = re.compile(r'^\s*#\s*include\s*"([^"]+)"')
 AUTO_ADDRESS = re.compile(r"^(?:FUN|DAT|LAB)_([0-9A-Fa-f]{8})$")
@@ -97,6 +99,12 @@ def scan_source(path: Path, text: str) -> tuple[list[Marked], list[str]]:
             else:
                 problems.append(
                     f"{path}:{i + 1}: generated needs one 8-digit 0xADDRESS"
+                )
+            continue
+        if s := SCAFFOLD_LINE.match(line.strip()):
+            if not decorated_prefixes(s.group(1))[0].startswith(("??0", "??1")):
+                problems.append(
+                    f"{path}:{i + 1}: scaffold takes only a constructor or a destructor"
                 )
             continue
         m = ADDRESS_LINE.match(line.strip())
@@ -633,6 +641,7 @@ def check_source(
             status, detail = "parked", m.parked
         results.append(Result(m.address, status, source, score, detail))
     # The checks above reach compiler-generated code, so the claims come last.
+    by_target = reach_by_target(root / source, group, symbols, coff, resolver)
     for m in group:
         if not m.generated:
             continue
@@ -644,8 +653,47 @@ def check_source(
             results.append(Result(m.address, "nonmatching", source, "", problem))
         else:
             jump = resolver.jumps.get(m.address)
-            results.append(Result(m.address, "matched", source, "100.0", "", jump))
+            detail = BY_TARGET if m.address in by_target else ""
+            results.append(Result(m.address, "matched", source, "100.0", detail, jump))
     return results
+
+
+def reach_by_target(
+    path: Path,
+    group: list[Marked],
+    symbols: dict[Marked, Symbol],
+    coff: Coff,
+    resolver: Resolver,
+) -> set[int]:
+    """Compare each claimed thunk that no check reached, and give those equal."""
+    # A scaffold line names a constructor or a destructor that the source
+    # defines with no address comment, only so that VC71 emits the vtable of
+    # the class and its thunks. No checked code refers to such a thunk. So the
+    # claim is compared at its own address with each thunk of a function that
+    # has an address comment, and the jump must go to that function.
+    lines = path.read_text().splitlines()
+    if not any(SCAFFOLD_LINE.match(line.strip()) for line in lines):
+        return set()
+    prefixes = [p for m in symbols for p in decorated_prefixes(m.name)]
+    thunks = [
+        s.name
+        for s in coff.symbols
+        if s.section > 0
+        and s.type == FUNCTION_TYPE
+        and any(s.name.startswith(p + "$") for p in prefixes)
+    ]
+    equal = set()
+    for m in group:
+        if not m.generated or m.address in resolver.checked:
+            continue
+        for name in thunks:
+            try:
+                resolver.site(name, 0, m.address)
+            except Unresolved:
+                continue
+            equal.add(m.address)
+            break
+    return equal
 
 
 def render_csv(results: list[Result]) -> str:

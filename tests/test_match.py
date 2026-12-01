@@ -1053,6 +1053,71 @@ def test_claim_that_the_check_never_reached_is_an_error(tmp_path):
     assert rows == {0x11000: SAME, 0x11010: SAME, 0x11038: UNREACHED}
 
 
+SCAFFOLD = "// scaffold: Foo::~Foo\n"
+BY_TARGET = ("matched", "100.0", "by its jump target")
+
+
+def test_thunk_of_a_class_with_a_scaffold_line_is_compared_by_its_jump_target(
+    tmp_path,
+):
+    claims = "// generated: 0x00011020\n" + SCAFFOLD
+    rows, problems = thunk_rows(tmp_path, claims, source=RUN_SOURCE)
+    assert problems == []
+    assert rows == {0x11010: SAME, 0x11020: BY_TARGET}
+
+
+def test_thunk_without_a_scaffold_line_is_not_compared_by_its_jump_target(tmp_path):
+    rows, _ = thunk_rows(tmp_path, "// generated: 0x00011020\n", source=RUN_SOURCE)
+    assert rows == {0x11010: SAME, 0x11020: UNREACHED}
+
+
+def test_scaffold_thunk_with_one_different_byte_is_nonmatching(tmp_path):
+    claims = "// generated: 0x00011020\n" + SCAFFOLD
+    other_offset = THUNK[:2] + b"\xf8" + THUNK[3:]
+    rows, _ = thunk_rows(tmp_path, claims, source=RUN_SOURCE, thunk=other_offset)
+    detail = ".text item at +0x0 differs from 0x00011020"
+    assert rows == {0x11010: SAME, 0x11020: ("nonmatching", "", detail)}
+
+
+def test_scaffold_thunk_that_jumps_to_another_function_is_nonmatching(tmp_path):
+    claims = "// generated: 0x00011020\n" + SCAFFOLD
+    rows, _ = thunk_rows(
+        tmp_path, claims, source=RUN_SOURCE, built_jump=VECTOR_DELETING_SYMBOL
+    )
+    assert rows[0x11010] == SAME
+    assert rows[0x11020][0] == "nonmatching"
+
+
+def test_thunk_of_a_function_with_no_address_comment_is_not_compared(tmp_path):
+    claims = "// generated: 0x00011020\n// scaffold: Foo::Foo\n"
+    rows, _ = thunk_rows(tmp_path, claims, source=DESTRUCTOR_SOURCE)
+    detail = "its jump target 0x00011010 is not claimed"
+    assert rows == {0x11000: SAME, 0x11020: ("nonmatching", "100.0", detail)}
+
+
+def test_thunk_that_a_checked_vtable_reaches_is_not_marked_by_its_jump_target(
+    tmp_path,
+):
+    claims = "// generated: 0x00011020\n// scaffold: Foo::Foo\n"
+    rows, _ = thunk_rows(tmp_path, claims)
+    assert rows == {0x11000: SAME, 0x11010: SAME, 0x11020: SAME}
+
+
+def test_scaffold_line_takes_only_a_constructor_or_a_destructor():
+    text = (
+        "// scaffold: Foo::Foo\n"
+        "// scaffold: Foo::~Foo\n"
+        "// scaffold: Foo::Run\n"
+        "// scaffold:\n"
+    )
+    found, problems = scan_source(Path("src/a.cpp"), text)
+    assert found == []
+    assert problems == [
+        f"src/a.cpp:{n}: scaffold takes only a constructor or a destructor"
+        for n in (3, 4)
+    ]
+
+
 def test_source_without_claims_gives_only_the_rows_of_its_address_comments(tmp_path):
     rows, problems = thunk_rows(tmp_path, "")
     assert problems == []

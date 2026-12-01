@@ -1,3 +1,4 @@
+// generated: 0x001AE3D0
 struct A_001A9500
 {
     virtual void a();
@@ -25,4 +26,9 @@ void S_001A9500::FUN_001a9500_slot(float newX, float newY)
     x = newX;
     y = newY;
     changed = true;
+}
+
+// scaffold: S_001A9500::S_001A9500
+S_001A9500::S_001A9500()
+{
 }

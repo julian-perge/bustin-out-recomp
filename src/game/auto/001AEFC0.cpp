@@ -1,3 +1,4 @@
+// generated: 0x001AEFB0
 struct X_001AEFC0
 {
     virtual void x();
@@ -40,4 +41,9 @@ struct S_001AEFC0 : A_001AEFC0, virtual B_001AEFC0
 R_001AEFC0* S_001AEFC0::FUN_001aefc0_slot()
 {
     return item;
+}
+
+// scaffold: S_001AEFC0::S_001AEFC0
+S_001AEFC0::S_001AEFC0()
+{
 }

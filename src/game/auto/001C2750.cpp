@@ -1,3 +1,4 @@
+// generated: 0x001C3560
 struct T_001C2750
 {
     virtual void s0();
@@ -34,4 +35,9 @@ struct S_001C2750 : A_001C2750, virtual B_001C2750
 int S_001C2750::FUN_001C2750_slot()
 {
     return m ? m->s4() : 0;
+}
+
+// scaffold: S_001C2750::S_001C2750
+S_001C2750::S_001C2750()
+{
 }

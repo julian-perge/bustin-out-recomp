@@ -1,3 +1,4 @@
+// generated: 0x001AE110
 struct A_001A6D30
 {
     virtual void a();
@@ -24,4 +25,9 @@ void S_001A6D30::FUN_001a6d30_slot(unsigned int bits, bool set)
     if (set) {
         flags |= bits;
     }
+}
+
+// scaffold: S_001A6D30::S_001A6D30
+S_001A6D30::S_001A6D30()
+{
 }

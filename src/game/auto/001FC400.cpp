@@ -1,3 +1,4 @@
+// generated: 0x001FC990
 struct V_001FC400
 {
     int v;
@@ -98,4 +99,9 @@ struct S_001FC400 : A_001FC400, virtual B_001FC400
 int S_001FC400::FUN_001fc400_slot()
 {
     return slot69(8) != 0;
+}
+
+// scaffold: S_001FC400::S_001FC400
+S_001FC400::S_001FC400()
+{
 }

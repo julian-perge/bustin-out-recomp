@@ -1,3 +1,4 @@
+// generated: 0x001E41C0
 struct A_001E41D0
 {
     virtual void a();
@@ -62,4 +63,9 @@ struct S_001E41D0 : A_001E41D0, virtual V0_001E41D0, virtual V1_001E41D0, virtua
 void S_001E41D0::FUN_001e41d0_slot()
 {
     s28(0x1f);
+}
+
+// scaffold: S_001E41D0::S_001E41D0
+S_001E41D0::S_001E41D0()
+{
 }

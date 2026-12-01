@@ -1,3 +1,4 @@
+// generated: 0x001FA220
 struct R_001F8D50
 {
     char pad[0xa2];
@@ -142,4 +143,9 @@ struct S_001F8D50 : A_001F8D50, virtual B_001F8D50
 int S_001F8D50::FUN_001F8D50_slot()
 {
     return s107()->value;
+}
+
+// scaffold: S_001F8D50::S_001F8D50
+S_001F8D50::S_001F8D50()
+{
 }
