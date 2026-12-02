@@ -1579,3 +1579,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
 - Evidence: The target is 39 bytes: push esi, `mov eax,ecx`, the source into edx, four dwords copied through edi and esi with the last through ecx and eax, and `ret 4`. Member-wise copy, operator=, pointer helpers, a Vec3 sub-struct, a placement-new copy constructor and three copy constructor forms build 31 to 35 bytes. By-value `Make(const V4&)` scores 15.4, `Make(V4)` scores 7.7, and pointer helpers score 12.8. This is the family of F-0222. That the target holds an inlined by-value temporary is a guess. No donor was checked.
 - Next: find the caller's class and check for a GameCube donor.
+
+## F-0227 0x0020DCB0 matches with the copy helper of F-0223
+- Status: confirmed
+- Addresses: 0x0020DCB0
+- Checked: ghidra-mcp disassembly (0x0020DCB0 to 0x0020DCD6) and test `bodecomp.match try` by the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: `inline int* cp(int* first, int* last, int* d) { int n = last - first; for (; n > 0; --n, ++first, ++d) *d = *first; return d; }` called as `return cp(first, last, dest)` scores 100.0. The matcher parked the function at 59.0 with a separate pointer, and its helper was unused. The lead replaced the source with the helper form and the match run gave 100.0.
+- Revisit when: never.
+
+## F-0228 0x0014C130 shares a unit with a tail function that Ghidra lacks
+- Status: open
+- Addresses: 0x0014C130, 0x0014C140
+- Checked: ghidra-mcp read_memory and disassemble_function by the matcher and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: The unit 0x0014C130 to 0x0014C160 has 40 target bytes. The function at 0x0014C130 is 16 bytes and ends in `c3`. The bytes at 0x0014C140 are `8b c1 33 c9 89 48 10 89 48 0c c6 00 01 c6 40 08 01 89 48 18 89 48 14 c3`, a 24-byte function that zeroes four members, sets two bytes to 1 and returns this. disassemble_function finds no function there, and a claim at 0x0014C140 gives "no target unit starts here". The source scores 40.0. The xrefs were not checked. This is the case of F-0203 and F-0207.
+- Next: create the function at 0x0014C140 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0229 0x00183930 is a by-value copy of the shape of F-0222 and F-0226
+- Status: open
+- Addresses: 0x00183930, 0x000AFEB0, 0x0015AA20
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six forms) and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: The target is 40 bytes: `lea eax,[ecx+0x78]`, a copy of four dwords through EDX, EDI and ESI with the last through ECX and EAX, and `ret 4`. An inline by-value `get()` builds 40 bytes and scores 15.0. A pointer helper, a direct copy and a local temporary score 2.5 to 12.5. The matcher marked the park `unclassified`, and the lead changed it to `source shape`.
+- Next: handle it together with F-0222 and F-0226.
+
+## F-0230 Store order, operand order and a returned this fix eight small functions of batch 12
+- Status: confirmed
+- Addresses: 0x00124B40, 0x00124B70, 0x00210470, 0x0006AD70, 0x00089070, 0x000EE5A0, 0x001F7D20
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: 0x00124B40 and 0x00124B70 return this, because a void return swaps EAX and EDX (85.0 for 0x00124B40). 0x00210470 needs the stores in the order a, c, b, d, e (a, b, c, d, e scores 89.7). 0x0006AD70 needs a local `D* d = p->d` and a break (34.1 without them). 0x00089070 needs `key == p->key` (`p->key == key` scores 97.5). 0x000EE5A0 has a compare chain of 8, 9, 10 and 11 that ends in `jmp [edx+8]`, and a range test `mode >= 8 && mode <= 11` scores 22.5. 0x001F7D20 copies words from 4-byte ints at offsets 0, 4, 8 and 0xC. 0x001AED40 and its thunk 0x001AED30 match as in F-0211 with a pad of 0x148, a scaffold constructor and 136 placeholder virtuals.
+- Revisit when: never.
