@@ -1754,3 +1754,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue, compiled at -O0 by the GameCube compiler) and test `bodecomp.match try` by the matcher (about 20 forms) and the reviewer (about 14 forms) (night 4 batch 19, 2026-12-02)
 - Evidence: The target of isType checks `(header & 0x7fff) == N && (b || !isUndefined())`. It keeps `mov cl,[esp+4]; test cl,cl`, then `shr eax,15; not al; test al,1`, and returns `mov eax,1` or `xor eax,eax` in 45 bytes. The donor form (int getVtblIndex(), int getIsDefined(), int isUndefined()) with a `b` clause and an int return scores 35.6, and a bool return scores 40.0. Bitfields, a local copy of b, a char argument and an if chain score 4.4 to 40.0, and the best builds 44 bytes. 0x00148770 (if (idx) idx = tbl[idx].nx, a 56-byte element) builds 42 bytes against 45 in about 21 forms, all at 26.7, because the target keeps idx*7 in ESI with `lea esi,[edx*8]; sub esi,edx`.
 - Next: try a non-inlined helper call or another member layout for isType, and a form that forces idx*7 into a saved register.
+
+## F-0252 0x00070F00 is a unit with a second function at 0x00070F20 that Ghidra lacks
+- Status: open
+- Addresses: 0x00070F00, 0x00070F20
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 20, 2026-12-02)
+- Evidence: 0x00070F00 is 32 bytes. It tests [ecx+0x98], calls slot 5 with 1 pushed (the scalar deleting destructor) and sets the pointer to 0. It is followed by `mov eax,[esp+4]; mov eax,[ecx+eax*4+0x9c]; ret 4` at 0x00070F20. get_functions finds no function there, and get_xrefs_to gives one data reference from 0x002E4B7C. 32 of 46 bytes is 69.6. A definition of the second function in the same source is not compared, because no unit starts there. This is the case of F-0203, F-0207, F-0233 and F-0237. A likely source is `int S::f(int i) { return arr[i]; }` with arr at +0x9C.
+- Next: create the function at 0x00070F20 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0253 Plainer forms match four functions of batch 20, and the claims of three others hold
+- Status: confirmed
+- Addresses: 0x001A68F0, 0x001B82C0, 0x00148810, 0x0016E860, 0x001C09C0, 0x000A2F50, 0x0016A900, 0x0019B570
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 20, 2026-12-02)
+- Evidence: 0x001A68F0 reads the count at ((int*)p)[-1] and matches with a struct that has an inline `size()`, and sequential if forms score 17.4 and 57.8. 0x001B82C0 takes three stack arguments (ret 0xc) and uses two. A `#pragma pack(1)` input struct and a typed output struct with `dst->h = src->d; dst->g = src->e;` match at 100.0, and the other store order scores 91.1. The batch source uses raw casts and also matches. 0x00148810 matches with `return e ? (unsigned short)(e - base) : 0;`, and without the cast it scores 73.9. 0x0016E860 matches with `a = *(*pp)++;` and so on. 0x001C09C0 matches as `if (f4) return 0; return -1;` and `f4 == 0 ? -1 : 0`, and `(f4 != 0) - 1` scores 71.1. 0x000A2F50 needs the found flag before r, and the plain `for (n = head; n; n = n->next) if (n->d->key == k) return n->d;` scores 10.9. 0x0016A900 matches only as `for (char* p = s; *p; ++p, ++i)`, and while forms score 23.9. 0x0019B570 sums the 256 bucket chains, and a nested loop with `total++` in the inner loop scores 35.6.
+- Next: rewrite 0x001A68F0, 0x001B82C0 and 0x0016E860 in the plainer forms.
+
+## F-0254 0x000F8FA0 returns dst and stays at 87.0 in sixteen forms
+- Status: open
+- Addresses: 0x000F8FA0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six forms) and the reviewer (ten forms) (night 4 batch 20, 2026-12-02)
+- Evidence: The target has 19 instructions and 46 bytes, copies three ints and 16 dwords with `push esi; push edi` between the copies, and leaves dst in EAX on both paths, with a plain ret. Returning dst scores 87.0, the same as void. A placement-new copy constructor scores 79.6, operator= scores 87.0 with the first difference at +0xE, whole-struct assignment 0.0, and __fastcall and loop forms 2.1. This is the family of F-0222, F-0226 and F-0229. That the source returns dst is a guess. The donor repo had no matching class.
+- Next: handle it with that family.
