@@ -1789,3 +1789,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 21, 2026-12-02)
 - Evidence: The three copy functions match with the loop written as the body, `int n = last - first; for (; n > 0; --n, ++first, ++dest) *dest = *first; return dest;`. The cp() helper wrapper of F-0223 builds 39 bytes against 46 and scores 17.4 here, and a `first != last` loop scores 10.9. 0x00187170 matches with `unsigned n = (nbits + 31) >> 5; if (v) { while (n--) *p++ = 0xffffffff; } else { while (n--) *p++ = 0; }`, which gives `or eax,-1; rep stosd`. An int nbits gives sar and scores 97.9, an index loop scores 2.0 and 4.0, and the end-pointer loop scores 4.4. The memset claim of 1.6 was not retested. 0x001A78C0 and 0x001AEF50 match as `struct S : virtual B, virtual V` with scaffold constructors, `pad[0x148]` and generated lines for the thunks 0x001AE360 and 0x001AEF40 (ADR-0024). 0x001A78C0 needs an own virtual (without it 97.8) and the body `if (p == (V*)this) return true; return false;`, and `return p == (V*)this;` scores 16.7. The other thunks (0x001B63A0, 0x001E3DD0, 0x001E37B0) were not claimed.
 - Revisit when: the classes get real layouts.
+
+## F-0257 Three parks of batch 22 match in the forms the reviewer found
+- Status: confirmed
+- Addresses: 0x0004A190, 0x0004D290, 0x001C0AE0
+- Checked: test `bodecomp.match try` by the reviewer, and the match run after the lead rewrote the sources (night 4 batch 22, 2026-12-02)
+- Evidence: 0x0004A190 matches with `unsigned char r; if (flag) { r = buf[pos++]; } else { r = buf[pos++] << 4; r += buf[pos] >> 4; } return r;`, and the matcher's early-return and temporary forms scored 36.5 to 41.7. 0x0004D290 matches when the four floats go through a local `struct V4 { float x, y, z, w; }` and then to o[0..3], under /arch:SSE. Direct stores score 8.2, a struct-returning helper 5.8, a by-value helper 12.2 and a local float form 38.8. 0x001C0AE0 matches with `struct Arr { int* d; int size() const { return d ? d[-1] : 0; } int at(int i) const { return d[i - 1]; } }` and `if (a && i >= 1 && i <= a->size()) return a->at(i);`. A free `len()` function and an operator[] also match, a data()[i-1] form scores 21.3 and a local n scores 53.2. The lead replaced the three sources and the match run gave 100.0 for all three (one repair after the reviewer's S2 fail).
+- Revisit when: never.
+
+## F-0258 Batch 22 shapes: a virtual-base member, a list clear, a fill loop and a bit test
+- Status: confirmed
+- Addresses: 0x001A9F00, 0x001AF360, 0x001C4810, 0x001C4A20, 0x00211840, 0x000DFC80
+- Checked: test `bodecomp.match` and `bodecomp.match try` by the matcher and the reviewer (night 4 batch 22, 2026-12-02)
+- Evidence: 0x001A9F00 reads at this-0x112 and this-0xfa with the vbptr at this-0x150 and calls slot 0x260. `struct S : virtual B, virtual V` with `char pad0[0x3a]; short s3e; char pad1[0x16]; short s56; char pad2[0x148-0x54];`, V declaring v0 to v151 and `virtual int v152(short)`, the body `if (s3e == 0) return v152(s56); return 0;`, a scaffold constructor and `// generated: 0x001AF360` score 100.0 (ADR-0024). A first pad of 0x3e scores 95.8. The thunks 0x001B60E0 and 0x001E3B10 also jump here and were not claimed. The list clear needs `N* cur = p; p = p->next; delete cur;`, and both nx forms score 36.2 and `delete p; p = p->next;` scores 29.8. The fill loop 0x00211840 matches with `T* p = d; for (unsigned i = n; i > 0; --i, ++p) if (p) *p = *s; return p;` and also with the up-counting `for (unsigned i = 0; i < n; ++i, ++p)`, the plain `for (; n > 0; --n, ++d)` scores 58.5 and `while (n--)` 97.9. For 0x000DFC80 the inline expressions `(fl >> 2) & 1`, `fl & 4` and `(fl & 4) != 0` in the if score 18.8, and an inline `bool bit() const` that holds any of those builds `shr ecx,2; test cl,1` and scores 100.0.
+- Revisit when: the classes get real layouts.
+
+## F-0259 0x001B01E0 stays parked after about twenty forms
+- Status: open
+- Addresses: 0x001B01E0
+- Checked: test `bodecomp.match try` by the matcher (six forms) and the reviewer (thirteen forms) (night 4 batch 22, 2026-12-02)
+- Evidence: The target is `mov eax,ecx; push esi; push edi; ... lea esi,[eax+8]` with `shl edx,cl; test eax,edx` and `jc` on an unsigned counter. Unsigned and int loop variables, a pointer walk, `return this` (2.0), `(1u<<i)` (8.0), an inline fill helper, a do loop and `(mask>>i)&1` (31.2, 48 bytes, the target size) all fail. No donor is known.
+- Next: try the loop inlined from a caller that passes s, or another type for the counter and the mask.
