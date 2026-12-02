@@ -1,5 +1,4 @@
 extern "C" int strcmp(const char*, const char*);
-#pragma intrinsic(strcmp)
 
 struct S_000975C0
 {
