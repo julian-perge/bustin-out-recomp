@@ -1866,3 +1866,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 25, 2026-12-02)
 - Evidence: `return (float)((int*)g)[k + i*2 + 0x16] * f[k + i*2 + 0x16];` scores 100.0 for 0x00124D70, and a named `int j = k + i*2 + 0x16` shared by both loads scores 47.1 with 47 bytes against 51. The matcher reported that only the pointer form `int* p = (int*)g + idx; float* q = f + idx;` matches, and that form also matches. For 0x0016F0F0, `stack[count] = cur; count++; node = a->n; cur = node->v44;` scores 100.0 with no extra local, and `cur = a->n->v44` in place of `cur = node->v44` scores 72.2. The matcher said a local n was needed. For 0x00124C40, factoring out `j = k + i*2` scores 54.9.
 - Next: rewrite 0x00124D70 in the plain form.
+
+## F-0268 0x001797E0 is an unreferenced three-byte function that Ghidra lacks
+- Status: open
+- Addresses: 0x001797B0, 0x001797E0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to, read_memory and search_byte_patterns by the matcher and the reviewer (night 4 batch 26, 2026-12-02)
+- Evidence: 0x001797B0 is a 48-byte list append that ends at 0x001797DD with `ret 4`. After padding, `8b 01 c3` (`mov eax,[ecx]; ret`) sits at 0x001797E0. Ghidra has no function there and no reference, and a byte search for the pointer e0 97 17 00 finds no match. The source builds the first 48 bytes exactly, which scores 94.1 of a 51-byte target. Two source forms (a merged tail and an early return) give the same result. No donor was searched. This is the case of F-0078, F-0203 and F-0266.
+- Next: create the function at 0x001797E0 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0269 Batch 26 shapes: an array accessor with a local copy, a flat index and an iterator step back
+- Status: confirmed
+- Addresses: 0x00074450, 0x00074490, 0x000744D0, 0x0012F030, 0x000F56D0, 0x001FEF60
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 26, 2026-12-02)
+- Evidence: The three array finders load [this+off], then [ecx], then `n = ecx ? ecx[-4] : 0`, and loop. They match with `struct Arr { int* d; int size() const { return d ? d[-1] : 0; } int* begin() const { return d; } }`, a member `Arr* a` and `Arr* r = a; n = r->size(); p = r->begin();`. Without the local copy they score 71.2, and `int* p = *a; n = p ? p[-1] : 0;` scores 96.2. 0x0012F030 matches as `s->write(p + (i*4 + j)*4, 4)` in two nested for loops, and `p += 4` in the inner loop and a do while score 82.7. 0x000F56D0 matches as a deque iterator step back, `It t = it; t.dec(); return (*t.cur)->y->v;`, with dec calling set_node(node - 1) when cur == first, and the reviewer's hand-inlined form scored 3.8 and is not a clean test. 0x001FEF60 matches with a bool r and a break, and early returns score 2.0.
+- Revisit when: the compiler flags change.
