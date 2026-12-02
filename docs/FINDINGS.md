@@ -1530,3 +1530,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 9, 2026-12-01)
 - Evidence: The original of 0x0010F510 and 0x0010F570 does `and dword [eax],0xffff7fff` and `or dword [eax],0x80000000`. Bitfields, a union with a short pair, raw masks and `unsigned short*` stores give `and byte [eax+1],0x7f` and `or byte [eax+3],0x80`, and score 57.9. A volatile member scores 48.8. This is the family of F-0212. The original of 0x00121BC0 does `mov ecx,[eax+8]; add ecx,1; mov [eax+8],ecx`, and ten forms (`n++`, `n = n + 1`, `+=`, a temporary, a helper, an unsigned member) give `add dword [eax+8],1` and score 50.0. The original of 0x00191090 computes the element address with `lea edx,[edx+eax*4-4]` before a word store, and every form folds it and scores 21.1 (a pointer-arithmetic form 13.2).
 - Next: find the declaration that keeps the dword read-modify-write, or settle F-0123.
+
+## F-0220 Six tree finds match as lower or upper bound loops with the result branch first
+- Status: confirmed
+- Addresses: 0x001F3650, 0x001F3680, 0x00200440, 0x002012B0, 0x002012E0, 0x00205F40
+- Checked: test `bodecomp.match try` by the matcher, and the reviewer for 0x001F3650 (night 4 batch 10, 2026-12-01)
+- Evidence: The layout is `Node { pad; parent; left; right; key at +0x10 }` and `S { Node* head; }`. The loop `r = head; n = r->parent; while (n) { if (!(n->key < *k)) { r = n; n = n->left; } else n = n->right; }` gives the order of the original. With the right branch first, 0x001F3650 scores 76.3. The upper-bound variants use `if (*k < n->key) { r = n; n = n->left; } else n = n->right;`. 0x002012B0 has a signed int key. The reviewer did not compile the other forms for the five other functions.
+- Revisit when: a tree function with another layout does not match.
+
+## F-0221 Small compiler shapes of night 4 batch 10: return this, a vector wrapper and a short flag
+- Status: confirmed
+- Addresses: 0x0021CA70, 0x00030BF0, 0x0020DC30, 0x0020FE20, 0x001C2900, 0x000975C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 10, 2026-12-01)
+- Evidence: 0x0021CA70 starts with `mov eax,ecx`, and the void form scores 5.3 where `return *this;` scores 100.0 (0x00030BF0: 2.6 for the void form, not retested). 0x0020DC30 needs `Vec { first, last; size(); operator[] }` with `i >= 0 && (unsigned)i < v.size()`. `i < (int)v.size()` scores 97.4 and a raw `last - first` scores 15.8, because the original reloads [ecx+0x24] after the subtraction. 0x0020FE20 matches with a `count()` helper `data ? data[-1] : 0` and a separate get(i), not retested. For 0x001C2900, a plain `short v` with `v != -1; v |= 0x8000; v &= 0x7fff;` scores 100.0, and an `unsigned short` field gives `or ah,0x80` and scores 39.5. 0x000975C0 compares with the 14 bytes of "loadbar_ready" at 0x002E6B00 and matches at 100.0 with only an `extern "C" int strcmp` declaration. The matcher's `#pragma intrinsic(strcmp)` was not needed, and the lead removed it.
+- Revisit when: the flags change.
+
+## F-0222 0x000AFEB0 stays at 12.8 to 15.4 in about twenty forms
+- Status: open
+- Addresses: 0x000AFEB0
+- Checked: ghidra-mcp (no references) and test `bodecomp.match try` by the matcher (nine forms) and the reviewer (thirteen forms) (night 4 batch 10, 2026-12-01)
+- Evidence: The target is 39 bytes: push esi and edi, copy four ints through ESI and EDI, return this and `ret 4`. Direct member copy, `*this = o`, a temporary, inline helpers, a loop over `int a[4]` and nested structs build 31 or 35 bytes and score 0.0 to 12.8. `v = Make(o.v)` with an inline by-value Make builds 39 bytes and scores 15.4. That the target holds an inlined by-value temporary is a guess. No donor was checked.
+- Next: try variants of the by-value return that use ESI and EDI, find the caller's class, and check for a GameCube donor.
