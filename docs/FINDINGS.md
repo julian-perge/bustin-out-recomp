@@ -1719,3 +1719,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
 - Evidence: The original (0x00113060 to 0x00113089) has `mov edx,[ecx+0x80]; dec edx; cmp eax,edx`, an `inc eax` loop and `dec dword [ecx+0x80]` at the end. VC71 builds sub, add and `add [ecx+0x80],-1`. For, while, do-while, pointer, local and `n -= 1` forms score 26.0 at best with the first difference at +0xA, and `while (i+1<n)` scores 6.1. That the flags differ is a guess (F-0123, F-0128), and no build at other flags was made.
 - Next: settle F-0123 with a build at other flags.
+
+## F-0247 Nine tree searches match as lower or upper bound loops that return an iterator struct by value
+- Status: confirmed
+- Addresses: 0x001F3B60, 0x001F3B90, 0x00201310, 0x00201710, 0x00201740, 0x00201820, 0x00201850, 0x00205FE0, 0x00206070
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 18, 2026-12-02)
+- Evidence: Each function loads its head from [ecx] or [ecx+0x38], walks the root at head+4 and ends with `mov eax,[esp+4]; mov [eax],ecx; ret 8`. The source is `Iter f(key) { Node* r = head; Node* p = r->parent; while (p) { if (cond) { r = p; p = p->left; } else p = p->right; } Iter i = { r }; return i; }` with `struct Iter { Node* p; }`. The condition is `!(node->key < k)` for lower bound and `k < node->key` for upper bound, with the signedness of the key set per function. The key is passed by value in 0x001F3B60 and 0x001F3B90 and by pointer in the others. A form `void f(Node** out, unsigned k)` builds 53 bytes against 48 and scores 81.1. This extends F-0220.
+- Revisit when: a tree search with another node layout does not match.
+
+## F-0248 Statement order and a by-value struct fix four small functions of batch 18
+- Status: confirmed
+- Addresses: 0x0004A160, 0x000A2E90, 0x001F7E80, 0x0004A950
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 18, 2026-12-02)
+- Evidence: 0x0004A160 matches with `buf[pos] & 0xf; hi = true; pos++;` in that order, and `buf[pos++] & 0xf` scores 84.4 with the first difference at +0x25. 0x000A2E90 needs a separate `int r = 0` and a per-iteration `int v = p->val`, and the form without v scores 17.8 in the matcher's test and 24.4 in the reviewer's. 0x001F7E80 matches `bool f(Pt pt, const Rect* r)` with `struct Pt { short x, y; }` by value and the tests in the order y, then x. Separate short arguments score 0.0 and an unsigned argument with shifts scores 13.6. 0x0004A950 has a member object `B b` at +4 with four virtuals and the body `b.s1(-1); if (--cnt == 0) x = 0; b.s3();`. The reviewer did not recompile other forms for it.
+- Revisit when: the compiler flags change.
