@@ -1607,3 +1607,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 12, 2026-12-01)
 - Evidence: 0x00124B40 and 0x00124B70 return this, because a void return swaps EAX and EDX (85.0 for 0x00124B40). 0x00210470 needs the stores in the order a, c, b, d, e (a, b, c, d, e scores 89.7). 0x0006AD70 needs a local `D* d = p->d` and a break (34.1 without them). 0x00089070 needs `key == p->key` (`p->key == key` scores 97.5). 0x000EE5A0 has a compare chain of 8, 9, 10 and 11 that ends in `jmp [edx+8]`, and a range test `mode >= 8 && mode <= 11` scores 22.5. 0x001F7D20 copies words from 4-byte ints at offsets 0, 4, 8 and 0xC. 0x001AED40 and its thunk 0x001AED30 match as in F-0211 with a pad of 0x148, a scaffold constructor and 136 placeholder virtuals.
 - Revisit when: never.
+
+## F-0231 0x0021B500 matches with a char or an unsigned char field in a flag test
+- Status: confirmed
+- Addresses: 0x0021B500
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: `char f` with `if ((f & 0x80) && (f & 9))` scores 100.0. `unsigned char f` with the same four tests and no cast also scores 100.0. `signed char f < 0` scores 97.5, with `jge` where the original has `jns`. The matcher reported that only a plain char matches, which the reviewer disproved.
+- Revisit when: another function needs a rule on char signedness.
+
+## F-0232 Loop shapes of batch 13: a local destination pointer, the word count first and a virtual-base override
+- Status: confirmed
+- Addresses: 0x000DDC80, 0x00186830, 0x00186860, 0x00186890, 0x0008AD40, 0x001AF0C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: 0x000DDC80 matches with `P8* p = d; for (; n > 0; --n, ++p) if (p) *p = *s;`, and the loop on d itself scores 80.5. The bitset loops compute `unsigned n = (nbits + 31) >> 5` before the pointers and score 100.0 for |=, &= and ^=. With the pointers first they score 73.2, and an indexed loop scores 2.0. The reviewer compiled the alternate forms for 0x00186830 only. 0x0008AD40 matches as `struct S : virtual B { char pad[0x148]; S(); virtual int slot(); }` with the body `W* w = v18(); return w ? w->m : -1;`, a scaffold constructor and `// generated: 0x001AF0C0` (ADR-0024). Ghidra shows three thunks into it (0x001AF0C0, 0x001B64B0, 0x001E3ED0), and only the first was claimed. This extends F-0211.
+- Revisit when: the classes get real layouts.
+
+## F-0233 0x0003B320 is code that Ghidra does not list as a function
+- Status: open
+- Addresses: 0x0003B310, 0x0003B320
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: The bytes at 0x0003B320 are `mov eax,ecx; mov cl,[esp+4]; mov dword [eax+4],0; mov dword [eax],0; mov [eax+8],cl; ret 4`. get_functions finds no function there, and get_xrefs_to returns none. It follows 0x0003B310, which sets two members to 0 and returns this, and scores 39.0 because the unit holds both functions. This is the case of F-0203, F-0207 and F-0228.
+- Next: create the function at 0x0003B320 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0234 0x001134F0 and 0x00113520 stay at 46.5 in twelve loop forms, and 0x002104E0 and 0x000983F0 need a register convention
+- Status: open
+- Addresses: 0x001134F0, 0x00113520, 0x002104E0, 0x000983F0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: The original loop of 0x001134F0 is `inc eax; add ecx,4; cmp eax,0x100; jl` with `add ecx,4` once before it, and VC71 emits `add eax,1`. An unsigned counter, while, do-while with `++i`, `i++`, pointer plus counter (34.9), `*p++` (23.4), an end-pointer loop (4.9) and a downward loop (22.0) score at most 46.5, with the first difference at +0x13. 0x002104E0 takes its argument in EAX (F-0121), and a __fastcall form scores 2.4. 0x000983F0 has `mov eax,0x51eb851f; imul [esp+0xc]` with the first argument in ECX and the three stack arguments popped by the caller. A __fastcall form scores 0.0 and a member with `...` scores 4.3. Neither has references in Ghidra. All four are parked as unclassified.
+- Next: try a counter that is separate from the loop bound for the first pair.
