@@ -1733,3 +1733,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 18, 2026-12-02)
 - Evidence: 0x0004A160 matches with `buf[pos] & 0xf; hi = true; pos++;` in that order, and `buf[pos++] & 0xf` scores 84.4 with the first difference at +0x25. 0x000A2E90 needs a separate `int r = 0` and a per-iteration `int v = p->val`, and the form without v scores 17.8 in the matcher's test and 24.4 in the reviewer's. 0x001F7E80 matches `bool f(Pt pt, const Rect* r)` with `struct Pt { short x, y; }` by value and the tests in the order y, then x. Separate short arguments score 0.0 and an unsigned argument with shifts scores 13.6. 0x0004A950 has a member object `B b` at +4 with four virtuals and the body `b.s1(-1); if (--cnt == 0) x = 0; b.s3();`. The reviewer did not recompile other forms for it.
 - Revisit when: the compiler flags change.
+
+## F-0249 A pointer-to-int cast on a free-list link and a float type pun are not needed
+- Status: confirmed
+- Addresses: 0x00147880, 0x00169460, 0x000E2260
+- Checked: test `bodecomp.match try` by the reviewer, and the match run after the lead rewrote the sources (night 4 batch 19, 2026-12-02)
+- Evidence: The matcher wrote `*n = (int)head;` over an int pointer list for 0x00147880 and 0x00169460, and `r->b = *(int*)&f;` for 0x000E2260. The sources with `struct Nd { Nd* next; };` and `n->next = head; head = n;`, and with `float b;` and `r->b = f;`, also score 100.0, and the lead replaced the sources (one repair after the reviewer's S1 fail). 0x00169460 needs 8 bytes of pad before the sub-object at 0x74. 0x00146A20 and 0x001796C0 need next at 0x10 with no pad before it.
+- Revisit when: never.
+
+## F-0250 Helpers decide the build of the deque step back, the flag walk and the sum loop
+- Status: confirmed
+- Addresses: 0x000F5530, 0x000F5560, 0x000F5600, 0x000F5630, 0x00124650, 0x00147810, 0x000E2260
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 19, 2026-12-02)
+- Evidence: The four deque functions match with `It { cur, first, last, node }`, `set_node(n) { node = n; first = *n; last = first + 0x20; }` and `dec() { if (cur == first) { set_node(node - 1); cur = last; } --cur; return *this; }`, called as `It t = it; t.dec(); return t.cur;`. Inline code scores 4.4 in the reviewer's test and 20 to 65 in the matcher's. 0x00124650 matches with an inline `bool F()` flag test, and the inline `fl & 2` scores 44.4. 0x00147810 matches as `int __stdcall f(int* p, int n)` with `int c = n/4; int s = 0; for (; c > 0; c--, p++) s += *p;`. The `i < n/4` loop scores 27.1, `n>>2` scores 8.9 and an unsigned form 6.7. 0x000E2260 needs the stores into the sub-object in the order a, b, then the flag OR, and other orders score 31 to 42.
+- Revisit when: the compiler flags change.
+
+## F-0251 The isType(N, bool b) family stays below 41 with the donor form, and 0x00148770 stays at 26.7
+- Status: open
+- Addresses: 0x0010A640, 0x0010D2B0, 0x0010D2E0, 0x00148770
+- Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue, compiled at -O0 by the GameCube compiler) and test `bodecomp.match try` by the matcher (about 20 forms) and the reviewer (about 14 forms) (night 4 batch 19, 2026-12-02)
+- Evidence: The target of isType checks `(header & 0x7fff) == N && (b || !isUndefined())`. It keeps `mov cl,[esp+4]; test cl,cl`, then `shr eax,15; not al; test al,1`, and returns `mov eax,1` or `xor eax,eax` in 45 bytes. The donor form (int getVtblIndex(), int getIsDefined(), int isUndefined()) with a `b` clause and an int return scores 35.6, and a bool return scores 40.0. Bitfields, a local copy of b, a char argument and an if chain score 4.4 to 40.0, and the best builds 44 bytes. 0x00148770 (if (idx) idx = tbl[idx].nx, a 56-byte element) builds 42 bytes against 45 in about 21 forms, all at 26.7, because the target keeps idx*7 in ESI with `lea esi,[edx*8]; sub esi,edx`.
+- Next: try a non-inlined helper call or another member layout for isType, and a form that forces idx*7 into a saved register.
