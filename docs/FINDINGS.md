@@ -1901,3 +1901,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six and five forms) and the reviewer (six and eleven forms) (night 4 batch 28, 2026-12-02)
 - Evidence: 0x001A5240 lower-cases a string in place with an inline strlen. The target is `mov eax,[ecx]; push esi; lea esi,[eax+1]`, a loop with dl, then a loop that reloads [ecx] each pass and adds 0x20. The best form is a char* walk with `while (n-- > 0)` at 14.5, and the other forms score 0.0 to 4.8. 0x001F00F0 copies dwords and sets end to the new destination. The target is 57 bytes: `sub edi,eax` once, then `mov ebx,[edi+edx]; mov [edx],ebx; add edx,4; sub esi,1; jnz`. A cp helper that returns d stored to end (1.9), a member helper with int*& (1.9), `end = d` before the loop (5.6), an index loop with `end = d + n` (19.4) and a while loop (7.4) do not match. The matcher marked both as register tie without a blurred diff, and the reviewer asked for source shape, which the lead set. A donor search for tolower and strlen found only unrelated code.
 - Next: try a non-inline helper or an iterator-style copy for 0x001F00F0.
+
+## F-0273 The unit of 0x00124ED0 holds a function at 0x00124EE0 that no function starts
+- Status: open
+- Addresses: 0x00124ED0, 0x00124EE0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory by the matcher and the reviewer (night 4 batch 29, 2026-12-02)
+- Evidence: FUN_00124ed0 is 16 bytes and ends in `c2 04 00`. The bytes at 0x00124EE0 are `8b 49 04 80 79 78 00 74 05 32 c0 c2 04 00 ...`: `cmp byte [ecx+0x78],0`, an `& m == m` test, a store of 1 and `ret 4`. Ghidra has no function there and no reference to it. The unit is 55 bytes and the first 16 are equal, so the score is 29.1, and a source with only the first function scores the same. The source of the second function is already in src/game/night4b29/f00124ED0.cpp without an address comment. This is the case of F-0078, F-0203 and F-0266.
+- Next: create the function at 0x00124EE0 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0274 0x00186910 matches with a pointer walk, and 0x0016A9B0 needs a steering copy
+- Status: confirmed
+- Addresses: 0x00186910, 0x0016A9B0, 0x000E04D0
+- Checked: test `bodecomp.match try` by the second matcher and the reviewer, and the match run after the lead rewrote the source (night 4 batch 29, 2026-12-02)
+- Evidence: 0x00186910 scores 100.0 as `unsigned n = (nbits + 31) >> 5; unsigned* p = d; unsigned* q = o->d; while (n--) { if (*p++ & *q++) return true; } return false;`, and indexed for forms score 3.2 and 9.5 and a do while with a temporary scores 56.4. The first matcher parked it as register tie at 61.8 after one form, and the lead replaced the source. 0x0016A9B0 is a reverse character search with an inline length scan. It matches only with `int k = i; char* q = s + len - 1;` and `q[i - k]`, which equals s[i] and only forces the pointer reduction, so the reviewer failed S1. Eight plainer forms score 1.8 to 27.3, and the donor has no reverse find except an unimplemented lastIndexOf stub in Unk8014FD8C.cpp. The lead parked it as source shape and kept the source. 0x000E04D0 matches with `if (e->kind == 1) { bool b = (e->flags >> 2) & 1; if (b) return e->value; }`, which gives `mov edx,1; shr ebx,2; test dl,bl`. The && form and nested if forms score 12.7.
+- Next: match 0x0016A9B0 with a plain length helper of a string class.
+
+## F-0275 0x001FC180 reads this-0x44 with no null check on this
+- Status: open
+- Addresses: 0x001FC180
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the second matcher (two forms) and the reviewer (nine forms) (night 4 batch 29, 2026-12-02)
+- Evidence: The target begins `mov eax,[ecx-0x44]` with no test of ecx, then falls back to `lea eax,[ecx-0x4c]` with a null check. It converts the node to its virtual base through vbtable[+8] and compares it with the stack argument, and the node chain follows [node+4]. `struct N : virtual X, virtual V { N* next; }` with `H : N, M, W` and `M { N* first; pad[0x40]; }` gives the same loop and a 59-byte build. VC71 adds `test ecx,ecx` before the downcast of this and a cmove for the fallback. The forms with a pointer or reference downcast, a ternary, a free Find(H&, V*) function and reading first through M* or M& score 1.3 to 5.1. The callers are 0x001B5D80 and 0x001FC8A0. No donor class was found.
+- Next: find a class shape where ecx is a base subobject and first is read without a downcast check.
