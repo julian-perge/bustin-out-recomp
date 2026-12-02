@@ -1635,3 +1635,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
 - Evidence: The original loop of 0x001134F0 is `inc eax; add ecx,4; cmp eax,0x100; jl` with `add ecx,4` once before it, and VC71 emits `add eax,1`. An unsigned counter, while, do-while with `++i`, `i++`, pointer plus counter (34.9), `*p++` (23.4), an end-pointer loop (4.9) and a downward loop (22.0) score at most 46.5, with the first difference at +0x13. 0x002104E0 takes its argument in EAX (F-0121), and a __fastcall form scores 2.4. 0x000983F0 has `mov eax,0x51eb851f; imul [esp+0xc]` with the first argument in ECX and the three stack arguments popped by the caller. A __fastcall form scores 0.0 and a member with `...` scores 4.3. Neither has references in Ghidra. All four are parked as unclassified.
 - Next: try a counter that is separate from the loop bound for the first pair.
+
+## F-0235 Plainer forms also match the copy loops, the float members and the casts of batch 14
+- Status: confirmed
+- Addresses: 0x001D83C0, 0x001DE220, 0x002118A0, 0x000E2230, 0x001C1F70
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 14, 2026-12-01)
+- Evidence: The three 8-byte copy loops return the advanced destination, and a void form scores 80.5. The F-0223 helper `cp(d, n, s)` and a plain `*d = *s;` struct assignment also score 100.0, and the batch sources use hand-written field copies. 0x000E2230 matches with `struct F { float v; }` and whole-struct assignment, and also with a `union { float f; int i; }` member. Plain float members use movss and score 45.2, and int members with a punned store score 7.1. 0x001C1F70 matches with an `int x` parameter or an `unsigned char* y` parameter and no pointer-to-int cast, and the batch source keeps the casts.
+- Next: rewrite the sources in the plainer forms.
+
+## F-0236 Four more shapes of batch 14: an array helper, a merged index, a dot product and a stack push
+- Status: confirmed
+- Addresses: 0x001F8370, 0x00124D00, 0x00050450, 0x00120E40, 0x000F8010
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 14, 2026-12-01)
+- Evidence: 0x001F8370 matches with a helper struct that has an inline `size()` reading data[-1] and an `operator[]` returning int&, and inline ternaries score 43.9 to 65.9, because VC71 merges the two loads of data. 0x00124D00 matches with `int k = j; if (a->flag[i]) k = (j == 0); return b->t[i][k];`, and a branch on the flag scores 17.0 and `if (flag[i]) j = (j==0)` scores 7.5 with a duplicated tail. 0x00050450 matches as `x*x + y*y + z*z + w*w` in a thiscall method on a 16-byte float struct. The two parks 0x000F8010 (85.7, three dwords plus a 16-dword rep movsd) and 0x00120E40 (64.3, the target reloads count after rep movsd and builds 42 bytes against 36) stay unchanged in about seven forms each, and belong to the family of F-0222, F-0226 and F-0229. 0x00120E40 has seven call references from 0x001130D0, 0x0011C180 and 0x00112F90.
+- Next: name the classes and check for a GameCube donor.
