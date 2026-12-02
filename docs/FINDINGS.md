@@ -1677,3 +1677,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and get_xrefs_to, and test `bodecomp.match try` by the matcher (one form) and the reviewer (three forms) (night 4 batch 15, 2026-12-02)
 - Evidence: Both are identical 42-byte functions with no prologue. They keep this in ESI, read the vbtable at [esi+4], and call slot 4 of one virtual base and slot 44 of another with 0x42. Neither has references in Ghidra. Calling v4(0x42) and w44(0x42) on the class scores 10.9, a __fastcall free function taking S* scores 10.9, a __cdecl free function scores 0.0, and the kept form scores 6.1. The lead changed the blocker class to register tie.
 - Next: look for a caller that passes this in ESI.
+
+## F-0241 0x001F7B10 reaches 65.1 with a by-value Make, and 0x001A6CC0 stays at 34.9 or lower in about eleven more forms
+- Status: open
+- Addresses: 0x001F7B10, 0x001A6CC0, 0x0015AB30
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: 0x001F7B10 widens four shorts to ints with the pairs swapped and returns the out pointer, and the target keeps a copy of the out pointer in ebx. An inline `VI Mk(const VS*)` or `VI Mk(short,short,short,short)` with `*dst = Mk(...); return dst;` builds 43 bytes, the target size, and scores 65.1 with the first difference at +0x6. The batch's parked form scores 30.2, and direct stores 11.6. In 0x001A6CC0 the target puts `xor al,al; ret 4` right after the first jl and ends with `setg al`. Eleven forms (an && chain with bool and char, swapped operands, `!(... || ...)`, nested ifs) score 4.3 to 34.9 with the failure block at the end, and the parked early-return form scores 48.8. 0x0015AB30 belongs to the family of F-0222, F-0226 and F-0229, and was tried in three forms (11.6).
+- Next: use the 65.1 form for 0x001F7B10, and try a char return with inline Rect helpers for 0x001A6CC0.
+
+## F-0242 0x00189890 takes its arguments in EDX and EDI and joins F-0121
+- Status: open
+- Addresses: 0x00189890, 0x001E77F0
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: The function has 19 instructions. It reads EDX as a list head, writes the count through [EDI] and returns the total in EAX, with a plain ret and no stack arguments. It saves only ESI. Ghidra has no reference to it. A __fastcall source builds the same loop with the out pointer at [esp+8] and `ret 4`, and scores 64.4. That cause is a guess (a build with custom register conventions). This is the case of F-0121 and F-0234.
+- Next: find a caller before more source forms.
+
+## F-0243 Batch 16 forms hold: an inline bit test, a returned this and a virtual-base member
+- Status: confirmed
+- Addresses: 0x000A30A0, 0x00137BB0, 0x0016A620, 0x0016A650, 0x001E4110, 0x001E4100
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: For 0x000A30A0, `(info->flags >> 3) & 1` or `flags & 8` in the loop scores 27.9, and an inline `test(int i)` with `(flags >> i) & 1` or `(flags & (1 << i)) != 0` scores 100.0. The three ASCII case loops start with `mov eax,ecx` and must return this, because the void form scores 2.3. A range test `c - 'a' <= 25u` scores 38.6. 0x001E4110 matches as `S : virtual B, virtual V { char pad[0x5e4]; ... }` with 96 placeholder virtuals, then `Z* v96(int)`, a scaffold constructor and `return v96(0)->w != 0;`, and the thunk 0x001E4100 is claimed by a generated line (ADR-0024). A pad of 0x5e0 gives -0x5e8 and 0x5e4 gives -0x5ec. This extends F-0211.
+- Revisit when: the class gets a real layout.
