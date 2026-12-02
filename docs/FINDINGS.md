@@ -1810,3 +1810,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher (six forms) and the reviewer (thirteen forms) (night 4 batch 22, 2026-12-02)
 - Evidence: The target is `mov eax,ecx; push esi; push edi; ... lea esi,[eax+8]` with `shl edx,cl; test eax,edx` and `jc` on an unsigned counter. Unsigned and int loop variables, a pointer walk, `return this` (2.0), `(1u<<i)` (8.0), an inline fill helper, a do loop and `(mask>>i)&1` (31.2, 48 bytes, the target size) all fail. No donor is known.
 - Next: try the loop inlined from a caller that passes s, or another type for the counter and the mask.
+
+## F-0260 Double-typed extern C sin, cos, sqrt and exp build the inline x87 forms (cited by F-0161)
+- Status: confirmed
+- Addresses: 0x000C1EA0, 0x0012EC50, 0x0011E4B0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: 0x000C1EA0 scores 100.0 with `extern "C" double cos(double); extern "C" double sqrt(double);` and `*out = (float)sqrt(b * b + c * c - 2.0f * b * c * (float)cos(a));`. Without the float cast on cos(a) it scores 67.3, and a float d temporary also matches. The parked source used cosf and sqrtf, which compile to calls and never gave FCOS and FSQRT. The reviewer also compiled 0x0012EC50 (`extern "C" double sin(double); extern "C" double cos(double);` with `*s = (float)sin(x); *c = (float)cos(x);` and __cdecl) and 0x0011E4B0 (`extern "C" double exp(double); float __cdecl f(float x) { return (float)exp(x); }`) to 100.0. The lead rewrote only 0x000C1EA0. The sources of 0x0012EC50 (src/game/auto/0012EC50.cpp) and 0x0011E4B0 are parked and were not changed in this run. The float externs sinf, cosf, expf and sqrtf score 2.9 or 0. The note of the reviewer says that F-0161 asked to check the SDK math headers, and this answers it.
+- Next: rewrite the sources of 0x0012EC50 and 0x0011E4B0 in these forms, and search the parked functions for sinf, cosf, expf, sqrtf and powf.
+
+## F-0261 0x001549A0 stays at 69.4 in fifteen forms
+- Status: open
+- Addresses: 0x001549A0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: The target is 49 bytes: `push esi; mov esi,[esp+8]; xor edx,edx; mov eax,esi; div [ecx+0xc]; mov eax,[ecx+8]; mov edx,[eax+edx*4]`, then a chain walk that compares [edx+0x10] ... with the key. The miss path is `mov eax,[esp+8]; pop esi; ret 4` and the hit path is `mov eax,[edx+0x10]; pop esi; ret 4`. A while loop, an if/else result variable, an inline find with a node return or an out pointer, a hash helper, a K struct by value, a const unsigned& copy and a signed key all build 47 bytes with the first difference at +0x1A, where the build merges the two returns. No donor was checked.
+- Next: find a form that reads the key from the argument again on the miss path.
+
+## F-0262 Batch 23 shapes: a reverse copy loop, a reversed compare and a store order
+- Status: confirmed
+- Addresses: 0x00152B20, 0x0017DE50, 0x001B6830, 0x001865A0, 0x000A2E50, 0x001A92C0, 0x001AE270
+- Checked: test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: 0x00152B20 and 0x0017DE50 are the same backward copy loop, and `while (n--) dst[n] = src[n]` scores 12.2. 0x001B6830 needs `b == o.b && a == o.a`, and the a-first form scores 6.1. 0x001865A0 needs b stored before r, and the simpler store order and cast forms score 20.4. 0x000A2E50 uses a found flag with a do/while, and the simpler forms score 8.2 and 18.4. 0x001A92C0 has one scaffold constructor and a generated line for its thunk 0x001AE270 (ADR-0024). The matcher gave no report in this batch (it stopped at its turn limit), so these claims are the reviewer's own tests.
+- Revisit when: the compiler flags change.
