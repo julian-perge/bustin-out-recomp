@@ -3,6 +3,7 @@ struct S_0016A9B0 {
     int FUN_0016a9b0(char c);
 };
 // 0x0016A9B0
+// parked: source shape
 int S_0016A9B0::FUN_0016a9b0(char c)
 {
     const char* p = s;

@@ -2699,7 +2699,7 @@ address,status,source,score,detail
 0x0016A620,matched,src/game/night4b16/16a620.cpp,100.0,
 0x0016A650,matched,src/game/night4b16/16a650.cpp,100.0,
 0x0016A900,matched,src/game/night4b20/f0016A900.cpp,100.0,
-0x0016A9B0,matched,src/game/night4b29/f0016A9B0.cpp,100.0,
+0x0016A9B0,parked,src/game/night4b29/f0016A9B0.cpp,100.0,source shape
 0x0016AA50,parked,src/game/auto/0016AA50.cpp,5.9,scheduling
 0x0016AA80,matched,src/game/auto/0016AA80.cpp,100.0,
 0x0016AAA0,matched,src/game/auto/0016AAA0.cpp,100.0,
@@ -2996,7 +2996,7 @@ address,status,source,score,detail
 0x00186830,matched,src/game/night4b13/186830.cpp,100.0,
 0x00186860,matched,src/game/night4b13/186860.cpp,100.0,
 0x00186890,matched,src/game/night4b13/186890.cpp,100.0,
-0x00186910,parked,src/game/night4b29/f00186910.cpp,61.8,register tie
+0x00186910,matched,src/game/night4b29/f00186910.cpp,100.0,
 0x00186950,matched,src/game/trivial/0018.cpp,100.0,
 0x00186DC0,matched,src/game/night4b15/186dc0.cpp,100.0,
 0x00186F10,matched,src/game/auto/00186F10.cpp,100.0,
