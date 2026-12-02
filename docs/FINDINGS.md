@@ -1831,3 +1831,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
 - Evidence: 0x00152B20 and 0x0017DE50 are the same backward copy loop, and `while (n--) dst[n] = src[n]` scores 12.2. 0x001B6830 needs `b == o.b && a == o.a`, and the a-first form scores 6.1. 0x001865A0 needs b stored before r, and the simpler store order and cast forms score 20.4. 0x000A2E50 uses a found flag with a do/while, and the simpler forms score 8.2 and 18.4. 0x001A92C0 has one scaffold constructor and a generated line for its thunk 0x001AE270 (ADR-0024). The matcher gave no report in this batch (it stopped at its turn limit), so these claims are the reviewer's own tests.
 - Revisit when: the compiler flags change.
+
+## F-0263 Two units of batch 24 end in code that Ghidra has no function for
+- Status: open
+- Addresses: 0x0020DCE0, 0x0020DD10, 0x00011A80, 0x00011AB0
+- Checked: ghidra-mcp read_memory, disassemble_function and get_xrefs_to by the matcher and the reviewer (night 4 batch 24, 2026-12-02)
+- Evidence: 0x0020DD10 is a lone `c3` after the 48-byte function at 0x0020DCE0, and 0x0020DD0F is reached only by the jump at 0x0020DCF3. An inline helper `cb(first, last, dest)` called from the function builds the 48 bytes exactly, and plain loop forms score 25.5. 48 of 49 bytes is 98.0. 0x00011AB0 is `8b c1 c3` after the exact four-float setter at 0x00011A80, and 48 of 51 bytes scores 94.1. Both addresses give "Function not found" and have no references. This is the case of F-0078 and F-0252. The matcher marked both parks unclassified, and the lead did not change that class.
+- Next: create the functions at 0x0020DD10 and 0x00011AB0 (tools/create-functions.sh, server stopped), regenerate the units and rematch.
+
+## F-0264 Loop forms of batch 24: a count-down with a decrement, a do while and a hoisted while
+- Status: confirmed
+- Addresses: 0x000112D0, 0x001E8A20, 0x001F7F80, 0x002137C0, 0x00050BC0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 24, 2026-12-02)
+- Evidence: 0x000112D0 scores 100.0 as `count--; for (; count >= 0; count--)`, as `for (count--; count >= 0; count--)` and as `while (--count >= 0)`. `for (int i = count - 1; i >= 0; i--)` scores 96.0 and emits add eax,-1 where the target has sub eax,1, and `for (i = 0; i < count; i++)` scores 24.0. 0x001E8A20 matches only as `do { ... i++; } while (i < 2)`, and the for and while forms score 2.3 with 86 bytes against 64. 0x001F7F80 matches as `while (i < n)` that hoists x->items and x->n, and for forms score 29.1 and 55.1. 0x002137C0 matches as `for (i = h*w - 1; i >= 0; --i)` and as `while (--n >= 0)`, and `for (i < n)` and `for (i > 0; i--)` score 26.5. 0x00050BC0 matches only with the store `cur = v;` twice, before and after the clamp, and the form without the first store scores 20.0, so the target has both stores. 0x001DBAA0 and 0x001DBAE0 are fill(first, last, const E* v) on two structs, and not copies.
+- Revisit when: the compiler flags change.
+
+## F-0265 0x0010A5C0 is in the AptValue donor family and stays at 38.0 to 50.0, and 0x00210510 stays at 6.1
+- Status: open
+- Addresses: 0x0010A5C0, 0x0010A640, 0x00210510
+- Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue) and test `bodecomp.match try` by the matcher (about 25 forms) and the reviewer (about 15 forms) (night 4 batch 24, 2026-12-02)
+- Evidence: The target of 0x0010A5C0 tests the flag with `shr ecx,0xf; not cl; test cl,1; jnz`. The donor form `t = getVtblIndex(); return t >= 12 && t <= 19 && (b || !isUndefined());` with getVtblIndex = header & 0x7FFF scores 38.0, and the if-nest forms 40.0. The matcher's form `bool ok = b; if (!ok) ok = bit15(); return ok;` scores 50.0 and gets mov al,[esp+4] right but returns the bit directly. The matcher searched the donor only for 999999 and found Unk8014FD8C.cpp, which is unrelated. This extends F-0251. The target of 0x00210510 has `push ecx; mov [esp],eax; fild [esp]; mov [esp+8],ecx; fild [esp+8]` and spills the first operand to a real stack local. Int, float and double temporaries, a struct, inline sq and len helpers and an a-=c; b-=d form all score 6.1 or lower (0.0 with sqrt((double)(a*a+b*b))). math.h has no include path in try.
+- Next: try a non-inlined helper for the first, as F-0251 says.
