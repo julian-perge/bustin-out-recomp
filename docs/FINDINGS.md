@@ -1551,3 +1551,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp (no references) and test `bodecomp.match try` by the matcher (nine forms) and the reviewer (thirteen forms) (night 4 batch 10, 2026-12-01)
 - Evidence: The target is 39 bytes: push esi and edi, copy four ints through ESI and EDI, return this and `ret 4`. Direct member copy, `*this = o`, a temporary, inline helpers, a loop over `int a[4]` and nested structs build 31 or 35 bytes and score 0.0 to 12.8. `v = Make(o.v)` with an inline by-value Make builds 39 bytes and scores 15.4. That the target holds an inlined by-value temporary is a guess. No donor was checked.
 - Next: try variants of the by-value return that use ESI and EDI, find the caller's class, and check for a GameCube donor.
+
+## F-0223 Five copy loops match with local pointers, and an inline helper with by-value parameters also matches
+- Status: confirmed
+- Addresses: 0x001EBB10, 0x001EBE10, 0x001EBF70, 0x001EFDA0, 0x001F0130
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: The batch sources use `int *d = dest, *s = first; n = last - first; for (; n > 0; --n, ++d, ++s) *d = *s; return d;`. For 0x001EBB10, direct parameters score 17.4 (both increment orders) and a while loop scores 15.4. The matcher reported 59.0 for direct pointers, and the reviewer did not reproduce it. A helper `cp(first, last, d)` with `n = last - first` and `++first, ++d`, called as `return cp(first, last, dest)`, scores 100.0, and `e = cp(e, e, b)` scores 100.0 for 0x001F0130. In 0x001F0130 the loop count is `e - e`, so it is always 0 (disassembly at 0x001F0138). The order `++d, ++first` scores 94.9. The helper is the more plausible source, and the lead did not rewrite the sources.
+- Next: rewrite the five sources with the helper.
+
+## F-0224 0x00149B90 pops a 1-based free list and returns the old head
+- Status: confirmed
+- Addresses: 0x00149B90
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: `unsigned short h = head; if (h == 0) return 0; head = arr[h].next; return h;` scores 100.0, with 72-byte elements, the head at +0x1006 and the array at +0x1008. A void form scores 25.6 in the matcher's test and 30.8 in the reviewer's.
+- Revisit when: the class gets a real layout.
+
+## F-0225 0x001B6510 matches as a virtual-base upcast that VC71 evaluates twice
+- Status: confirmed
+- Addresses: 0x001B6510, 0x001FC930, 0x001B6500
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: `struct S : virtual A, virtual B, virtual C { int pad0; S* p; char pad[0x74-0x10]; virtual void* f(); }` with `return (C*)(p ? p : this);`, a scaffold constructor and `// generated: 0x001FC930` for the thunk scores 100.0 (ADR-0024). Naming the ternary in a local or a get() helper builds other code. The third virtual base is read at vbtable+0xc. 0x001B6500 is a second thunk into 0x001B6510 (`add ecx,0x1f4; jmp`) and was not claimed. This extends F-0211.
+- Revisit when: the classes get real layouts.
+
+## F-0226 0x0015AA20 stays at 7.7 to 15.4 in about eleven forms
+- Status: open
+- Addresses: 0x0015AA20, 0x000AFEB0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: The target is 39 bytes: push esi, `mov eax,ecx`, the source into edx, four dwords copied through edi and esi with the last through ecx and eax, and `ret 4`. Member-wise copy, operator=, pointer helpers, a Vec3 sub-struct, a placement-new copy constructor and three copy constructor forms build 31 to 35 bytes. By-value `Make(const V4&)` scores 15.4, `Make(V4)` scores 7.7, and pointer helpers score 12.8. This is the family of F-0222. That the target holds an inlined by-value temporary is a guess. No donor was checked.
+- Next: find the caller's class and check for a GameCube donor.
