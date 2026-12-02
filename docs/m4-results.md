@@ -91,6 +91,7 @@ Matched game functions went from 21 to 2267, which is 11.9% of 18,894 game funct
 | 2026-12-01 | night 4 batch 12 | 20 | 18 | 0 | 2 | 136,017 | 4383 |
 | 2026-12-01 | night 4 batch 13 | 20 | 14 | 0 | 5 | 153,288 | 4398 |
 | 2026-12-01 | night 4 batch 14 | 20 | 18 | 0 | 2 | 143,392 | 4416 |
+| 2026-12-02 | night 4 batch 15 | 20 | 15 | 0 | 5 | 195,785 | 4431 |
 
 ## Pace
 

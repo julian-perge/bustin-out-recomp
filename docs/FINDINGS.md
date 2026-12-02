@@ -1649,3 +1649,31 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 14, 2026-12-01)
 - Evidence: 0x001F8370 matches with a helper struct that has an inline `size()` reading data[-1] and an `operator[]` returning int&, and inline ternaries score 43.9 to 65.9, because VC71 merges the two loads of data. 0x00124D00 matches with `int k = j; if (a->flag[i]) k = (j == 0); return b->t[i][k];`, and a branch on the flag scores 17.0 and `if (flag[i]) j = (j==0)` scores 7.5 with a duplicated tail. 0x00050450 matches as `x*x + y*y + z*z + w*w` in a thiscall method on a 16-byte float struct. The two parks 0x000F8010 (85.7, three dwords plus a 16-dword rep movsd) and 0x00120E40 (64.3, the target reloads count after rep movsd and builds 42 bytes against 36) stay unchanged in about seven forms each, and belong to the family of F-0222, F-0226 and F-0229. 0x00120E40 has seven call references from 0x001130D0, 0x0011C180 and 0x00112F90.
 - Next: name the classes and check for a GameCube donor.
+
+## F-0237 0x0021CA10 is a second unit function that Ghidra lacks
+- Status: open
+- Addresses: 0x0021CA00, 0x0021CA10
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: The bytes at 0x0021CA10 are `mov dl,[esp+8]; mov eax,ecx; mov cl,[esp+4]; mov [eax],cl; mov cl,0x7f; mov [eax+1],dl; mov [eax+3],cl; mov [eax+2],cl; ret 8`. Ghidra has no function and no reference there. The source of 0x0021CA00 matches its own 16 bytes, and the score of 38.1 comes from the 42-byte unit. A definition at 0x0021CA10 is not compiled, because no unit starts there. A likely source is `a = x; b = y; d = 0x7f; c = 0x7f; return this;` with two char arguments, and it was not compiled against the target. This is the case of F-0203, F-0207, F-0228 and F-0233.
+- Next: create the function at 0x0021CA10 (tools/create-functions.sh, server stopped), then rematch both.
+
+## F-0238 0x001B01B0 matches in three loop forms, and 0x001ABAD0 and 0x00187120 need one form each
+- Status: confirmed
+- Addresses: 0x001B01B0, 0x001ABAD0, 0x00187120, 0x001FD450, 0x00219340
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: 0x001B01B0 scores 100.0 as `for (; !(v & 1); v >>= 1, m >>= 1) { if (!m) break; ++n; }`, as `while (!(v & 1)) { if (!m) break; ++n; v >>= 1; m >>= 1; }` and as `for (; !(v & 1) && m; v >>= 1, m >>= 1) ++n;`. The matcher reported 14 to 26 for the while and the plain for forms, which the reviewer disproved. 0x001ABAD0 is `struct S : virtual D, virtual V { char pad[0xe8]; Item* items; virtual void s0(); }` with the body `Item* it = items; V& v = *this; v.v152(it[i].s);`, with slot 152 at 0x260 and a stride of 0x24. The undefined `virtual s0()` is a layout device, as in F-0211. `v152(items[i].s)` scores 6.8, `V& v = *this` with `items[i].s` scores 1.9, and without `virtual void s0();` it scores 4.8. 0x00187120 needs an inline `BitVec::test(unsigned)` called as `vec->test(idx)`, and the test written in the body scores 20.8. 0x001FD450 matches with `b = (sz == -1) ? 0 : sz` or an if/else, and the order of the members d at 0x24 before c at 0x30 is the constraint. For 0x00219340, `int d = p ? p->d : 0; if (!d) return -1;` scores 100.0, and `p && p->d` and `!p || !p->d` score 40.5.
+- Revisit when: the classes get real layouts.
+
+## F-0239 0x00036AC0 and 0x001A6470 stay open in about thirty forms
+- Status: open
+- Addresses: 0x00036AC0, 0x001A6470
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: The original of 0x00036AC0 has `shr eax,2; and al,1; jz`, then `mov ecx,[ecx+0xe4]; mov eax,[ecx]; jmp [eax+8]`. Every form with the shift in a bool helper scores 93.0 with the first difference at +0x19 (ten spellings of the helper, and an unsigned char helper). A direct test, a bitfield, and int, unsigned or if/return helpers score 46.5 or lower. For 0x001A6470 the kept form scores 70.5, and `return o->v9() ? true : false;` or `(bool)o->v9()` scores 81.4. The first difference is at +0x8 in all forms: the original jumps from the null test into a shared second test, and VC71 threads the jump. The batch source keeps the 70.5 form.
+- Next: keep the 81.4 form for 0x001A6470, and find which source keeps the shared test.
+
+## F-0240 0x001E77F0 and 0x001E7820 take this in ESI and stay at 10.9 or lower in four forms
+- Status: open
+- Addresses: 0x001E77F0, 0x001E7820
+- Checked: ghidra-mcp disassembly and get_xrefs_to, and test `bodecomp.match try` by the matcher (one form) and the reviewer (three forms) (night 4 batch 15, 2026-12-02)
+- Evidence: Both are identical 42-byte functions with no prologue. They keep this in ESI, read the vbtable at [esi+4], and call slot 4 of one virtual base and slot 44 of another with 0x42. Neither has references in Ghidra. Calling v4(0x42) and w44(0x42) on the class scores 10.9, a __fastcall free function taking S* scores 10.9, a __cdecl free function scores 0.0, and the kept form scores 6.1. The lead changed the blocker class to register tie.
+- Next: look for a caller that passes this in ESI.
