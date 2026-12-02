@@ -1852,3 +1852,17 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue) and test `bodecomp.match try` by the matcher (about 25 forms) and the reviewer (about 15 forms) (night 4 batch 24, 2026-12-02)
 - Evidence: The target of 0x0010A5C0 tests the flag with `shr ecx,0xf; not cl; test cl,1; jnz`. The donor form `t = getVtblIndex(); return t >= 12 && t <= 19 && (b || !isUndefined());` with getVtblIndex = header & 0x7FFF scores 38.0, and the if-nest forms 40.0. The matcher's form `bool ok = b; if (!ok) ok = bit15(); return ok;` scores 50.0 and gets mov al,[esp+4] right but returns the bit directly. The matcher searched the donor only for 999999 and found Unk8014FD8C.cpp, which is unrelated. This extends F-0251. The target of 0x00210510 has `push ecx; mov [esp],eax; fild [esp]; mov [esp+8],ecx; fild [esp+8]` and spills the first operand to a real stack local. Int, float and double temporaries, a struct, inline sq and len helpers and an a-=c; b-=d form all score 6.1 or lower (0.0 with sqrt((double)(a*a+b*b))). math.h has no include path in try.
 - Next: try a non-inlined helper for the first, as F-0251 says.
+
+## F-0266 0x000AED80 and 0x00163740, 0x00163750 and 0x00163760 are functions that Ghidra lacks
+- Status: open
+- Addresses: 0x000AED50, 0x000AED80, 0x00163730, 0x00163740, 0x00163750, 0x00163760
+- Checked: ghidra-mcp read_memory, get_xrefs_to and disassembly by the matcher and the reviewer (night 4 batch 25, 2026-12-02)
+- Evidence: 0x000AED50 is a 48-byte body, followed by `8b c1 c3` (`mov eax,ecx; ret`) at 0x000AED80 with no references, and its score of 94.1 is 48 of 51 bytes. symbols.txt has no start at 0x000AED80, and the next start is 0x000AED90. 0x00163730 is `xor eax,eax; ret 4` and scores 9.8. After padding it is followed by `ret 4` at 0x00163740, `ret 0xC` at 0x00163750 and `ret 4` at 0x00163760, and symbols.txt jumps from 0x00163730 to 0x00163770. The three are jump targets of the forwarders FUN_001241c0, FUN_00124200 and FUN_00124160 (each `mov ecx,[ecx+0x24]; jmp`), so they are empty methods of the forwarded-to class. Trial sources with extra methods at the addresses stay at 9.8 and 0.0, because the tool measures only the unit-start symbol. The lead did not change the park class unclassified. This extends F-0078, F-0203 and F-0263.
+- Next: create the four functions (tools/create-functions.sh, server stopped), re-split and rematch.
+
+## F-0267 0x00124D70 and 0x0016F0F0 match in plainer forms than the matcher reported
+- Status: confirmed
+- Addresses: 0x00124D70, 0x0016F0F0, 0x00124C40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 25, 2026-12-02)
+- Evidence: `return (float)((int*)g)[k + i*2 + 0x16] * f[k + i*2 + 0x16];` scores 100.0 for 0x00124D70, and a named `int j = k + i*2 + 0x16` shared by both loads scores 47.1 with 47 bytes against 51. The matcher reported that only the pointer form `int* p = (int*)g + idx; float* q = f + idx;` matches, and that form also matches. For 0x0016F0F0, `stack[count] = cur; count++; node = a->n; cur = node->v44;` scores 100.0 with no extra local, and `cur = a->n->v44` in place of `cur = node->v44` scores 72.2. The matcher said a local n was needed. For 0x00124C40, factoring out `j = k + i*2` scores 54.9.
+- Next: rewrite 0x00124D70 in the plain form.

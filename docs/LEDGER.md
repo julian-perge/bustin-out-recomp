@@ -36,8 +36,8 @@ A matched function keeps its `auto` name when its source uses placeholder names 
 
 | Status | Functions | Share | Bytes | Share |
 |---|---:|---:|---:|---:|
-| `matched` | 4,599 | 24.3% | 58,708 | 3.0% |
+| `matched` | 4,617 | 24.4% | 59,626 | 3.1% |
 | `nonmatching` | 0 | 0.0% | 0 | 0.0% |
-| `parked` | 187 | 1.0% | 5,922 | 0.3% |
+| `parked` | 189 | 1.0% | 5,975 | 0.3% |
 | `error` | 0 | 0.0% | 0 | 0.0% |
-| `open` | 14,116 | 74.7% | 1,881,161 | 96.7% |
+| `open` | 14,096 | 74.6% | 1,880,190 | 96.6% |
