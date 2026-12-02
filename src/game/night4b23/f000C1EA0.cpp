@@ -1,9 +1,8 @@
-extern "C" float cosf(float);
-extern "C" float sqrtf(float);
+extern "C" double cos(double);
+extern "C" double sqrt(double);
 
 // 0x000C1EA0
-// parked: source shape
 void FUN_000c1ea0(float* out, float a, float b, float c)
 {
-    *out = sqrtf(b * b + c * c - 2.0f * b * c * cosf(a));
+    *out = (float)sqrt(b * b + c * c - 2.0f * b * c * (float)cos(a));
 }

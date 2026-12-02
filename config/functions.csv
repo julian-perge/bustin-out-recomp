@@ -1136,7 +1136,7 @@ address,status,source,score,detail
 0x000C1A80,matched,src/game/auto/000C1900.cpp,100.0,
 0x000C1B10,matched,src/game/auto/000C1900.cpp,100.0,
 0x000C1B50,matched,src/game/auto/000C1900.cpp,100.0,
-0x000C1EA0,parked,src/game/night4b23/f000C1EA0.cpp,0.0,source shape
+0x000C1EA0,matched,src/game/night4b23/f000C1EA0.cpp,100.0,
 0x000C1F70,matched,src/game/trivial/000C.cpp,100.0,
 0x000C1F80,matched,src/game/trivial/000C.cpp,100.0,
 0x000C1F90,matched,src/game/trivial/000C.cpp,100.0,
