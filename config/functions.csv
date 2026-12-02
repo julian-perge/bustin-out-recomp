@@ -995,6 +995,7 @@ address,status,source,score,detail
 0x000A28E0,matched,src/game/trivial/000A.cpp,100.0,
 0x000A29F0,matched,src/game/auto/000A29F0.cpp,100.0,
 0x000A2A10,matched,src/game/auto/000A2A10.cpp,100.0,
+0x000A2E50,matched,src/game/night4b23/f000A2E50.cpp,100.0,
 0x000A2E90,matched,src/game/night4b18/misc.cpp,100.0,
 0x000A2F50,matched,src/game/night4b20/f000A2F50.cpp,100.0,
 0x000A30A0,matched,src/game/night4b16/a30a0.cpp,100.0,
@@ -1135,6 +1136,7 @@ address,status,source,score,detail
 0x000C1A80,matched,src/game/auto/000C1900.cpp,100.0,
 0x000C1B10,matched,src/game/auto/000C1900.cpp,100.0,
 0x000C1B50,matched,src/game/auto/000C1900.cpp,100.0,
+0x000C1EA0,matched,src/game/night4b23/f000C1EA0.cpp,100.0,
 0x000C1F70,matched,src/game/trivial/000C.cpp,100.0,
 0x000C1F80,matched,src/game/trivial/000C.cpp,100.0,
 0x000C1F90,matched,src/game/trivial/000C.cpp,100.0,
@@ -1971,11 +1973,13 @@ address,status,source,score,detail
 0x00127060,matched,src/game/trivial/0012.cpp,100.0,
 0x001271C0,matched,src/game/trivial/0012.cpp,100.0,
 0x001271D0,matched,src/game/night4b9/1271d0.cpp,100.0,
+0x001277A0,matched,src/game/night4b23/f001277A0.cpp,100.0,
 0x00127860,matched,src/game/auto/00127860.cpp,100.0,
 0x00127890,matched,src/game/trivial/0012.cpp,100.0,
 0x001278A0,matched,src/game/trivial/0012.cpp,100.0,
 0x001278B0,matched,src/game/trivial/0012.cpp,100.0,
 0x001278C0,matched,src/game/trivial/0012.cpp,100.0,
+0x00127AF0,matched,src/game/night4b23/f00127AF0.cpp,100.0,
 0x00127CE0,matched,src/game/auto/00127CE0.cpp,100.0,
 0x00127DA0,matched,src/game/auto/00127860.cpp,100.0,
 0x00128530,matched,src/game/trivial/0012.cpp,100.0,
@@ -2257,6 +2261,7 @@ address,status,source,score,detail
 0x0014BA50,matched,src/game/auto/0014BA50.cpp,100.0,
 0x0014BAA0,matched,src/game/trivial/0014.cpp,100.0,
 0x0014BAC0,matched,src/game/trivial/0014.cpp,100.0,
+0x0014C0A0,matched,src/game/night4b23/f0014C0A0.cpp,100.0,
 0x0014C130,parked,src/game/night4b12/14c130.cpp,40.0,unclassified
 0x0014C2A0,matched,src/game/night4b7/14c2a0.cpp,100.0,
 0x0014C320,matched,src/game/auto/0014C320.cpp,100.0,
@@ -2300,6 +2305,7 @@ address,status,source,score,detail
 0x00152AD0,matched,src/game/trivial/0015.cpp,100.0,
 0x00152AE0,matched,src/game/trivial/0015.cpp,100.0,
 0x00152AF0,matched,src/game/night4b1/night4b1.cpp,100.0,
+0x00152B20,matched,src/game/night4b23/f00152B20.cpp,100.0,
 0x00152CF0,matched,src/game/auto/00152CF0.cpp,100.0,
 0x00152D10,matched,src/game/auto/00152D10.cpp,100.0,
 0x001533D0,matched,src/game/trivial/0015.cpp,100.0,
@@ -2347,10 +2353,12 @@ address,status,source,score,detail
 0x00154470,matched,src/game/auto/00154470.cpp,100.0,
 0x00154750,matched,src/game/trivial/0015.cpp,100.0,
 0x001547E0,matched,src/game/auto/001547E0.cpp,100.0,
+0x00154840,matched,src/game/night4b23/f00154840.cpp,100.0,
 0x00154880,matched,src/game/night4b4/154880.cpp,100.0,
 0x001548B0,matched,src/game/trivial/0015.cpp,100.0,
 0x001548C0,matched,src/game/trivial/0015.cpp,100.0,
 0x001548D0,matched,src/game/night4b21/f001548D0.cpp,100.0,
+0x001549A0,parked,src/game/night4b23/f001549A0.cpp,69.4,source shape
 0x00154AB0,matched,src/game/auto/00154AB0.cpp,100.0,
 0x00154FE0,matched,src/game/trivial/0015.cpp,100.0,
 0x001550A0,matched,src/game/auto/001550A0.cpp,100.0,
@@ -2527,6 +2535,7 @@ address,status,source,score,detail
 0x001650A0,matched,src/game/trivial/0016.cpp,100.0,
 0x001650B0,matched,src/game/trivial/0016.cpp,100.0,
 0x001650C0,matched,src/game/trivial/0016.cpp,100.0,
+0x00165130,matched,src/game/night4b23/f00165130.cpp,100.0,
 0x001651F0,matched,src/game/trivial/0016.cpp,100.0,
 0x00165240,matched,src/game/night4b11/165240.cpp,100.0,
 0x00165270,matched,src/game/night4b15/165270.cpp,100.0,
@@ -2784,6 +2793,7 @@ address,status,source,score,detail
 0x0017DE00,matched,src/game/trivial/0017.cpp,100.0,
 0x0017DE10,matched,src/game/trivial/0017.cpp,100.0,
 0x0017DE20,matched,src/game/night4b1/night4b1.cpp,100.0,
+0x0017DE50,matched,src/game/night4b23/f0017DE50.cpp,100.0,
 0x0017DE90,matched,src/game/night4b9/17de90.cpp,100.0,
 0x0017DEC0,matched,src/game/night4b6/17dec0.cpp,100.0,
 0x0017E3A0,matched,src/game/trivial/0017.cpp,100.0,
@@ -2878,7 +2888,10 @@ address,status,source,score,detail
 0x00184960,matched,src/game/auto/00184960.cpp,100.0,
 0x00184F50,matched,src/game/night4b16/184f50.cpp,100.0,
 0x00184F80,matched,src/game/auto/00184F80.cpp,100.0,
+0x00185000,matched,src/game/night4b23/f00185000.cpp,100.0,
+0x00185040,matched,src/game/night4b23/f00185040.cpp,100.0,
 0x00185080,matched,src/game/night4b21/f00185080.cpp,100.0,
+0x001850F0,matched,src/game/night4b23/f001850F0.cpp,100.0,
 0x00185130,matched,src/game/night4b21/f00185130.cpp,100.0,
 0x001851F0,matched,src/game/trivial/0018.cpp,100.0,
 0x001852F0,parked,src/game/night4b6/1852f0.cpp,44.4,unclassified
@@ -2896,6 +2909,7 @@ address,status,source,score,detail
 0x00186510,matched,src/game/trivial/0018.cpp,100.0,
 0x00186530,matched,src/game/auto/00186530.cpp,100.0,
 0x00186550,matched,src/game/night4b21/f00186550.cpp,100.0,
+0x001865A0,matched,src/game/night4b23/f001865A0.cpp,100.0,
 0x00186620,matched,src/game/trivial/0018.cpp,100.0,
 0x00186670,matched,src/game/auto/00186670.cpp,100.0,
 0x00186830,matched,src/game/night4b13/186830.cpp,100.0,
@@ -2905,6 +2919,7 @@ address,status,source,score,detail
 0x00186DC0,matched,src/game/night4b15/186dc0.cpp,100.0,
 0x00186F10,matched,src/game/auto/00186F10.cpp,100.0,
 0x00186F90,matched,src/game/night4b2/part1.cpp,100.0,
+0x00186FC0,matched,src/game/night4b23/f00186FC0.cpp,100.0,
 0x00187120,matched,src/game/night4b15/187120.cpp,100.0,
 0x00187170,matched,src/game/night4b21/f00187170.cpp,100.0,
 0x001871A0,matched,src/game/auto/001871A0.cpp,100.0,
@@ -3055,6 +3070,7 @@ address,status,source,score,detail
 0x00190B80,matched,src/game/trivial/0019.cpp,100.0,
 0x00190B90,matched,src/game/trivial/0019.cpp,100.0,
 0x00190C40,matched,src/game/night4b2/part1.cpp,100.0,
+0x00191020,matched,src/game/night4b23/f00191020.cpp,100.0,
 0x00191060,matched,src/game/auto/00191060.cpp,100.0,
 0x00191090,parked,src/game/night4b9/191090.cpp,21.1,source shape
 0x00191550,matched,src/game/trivial/0019.cpp,100.0,
@@ -3339,6 +3355,7 @@ address,status,source,score,detail
 0x001A85A0,parked,src/game/auto/001A85A0.cpp,100.0,source shape
 0x001A87B0,matched,src/game/trivial/001A.cpp,100.0,
 0x001A9070,parked,src/game/night4b4/1a9070.cpp,100.0,source shape
+0x001A92C0,matched,src/game/night4b23/f001A92C0.cpp,100.0,
 0x001A94E0,matched,src/game/auto/001A94E0.cpp,100.0,
 0x001A9500,matched,src/game/auto/001A9500.cpp,100.0,
 0x001A9520,parked,src/game/auto/001A9520.cpp,100.0,source shape
@@ -3373,6 +3390,7 @@ address,status,source,score,detail
 0x001AE130,parked,src/game/auto/001AE130.cpp,66.7,source shape
 0x001AE190,matched,src/game/night4b7/1ae1a0.cpp,100.0,by its jump target
 0x001AE1A0,matched,src/game/night4b7/1ae1a0.cpp,100.0,
+0x001AE270,matched,src/game/night4b23/f001A92C0.cpp,100.0,by its jump target
 0x001AE360,matched,src/game/night4b21/f001A78C0.cpp,100.0,by its jump target
 0x001AE3C0,matched,src/game/auto/001A94E0.cpp,100.0,by its jump target
 0x001AE3D0,matched,src/game/auto/001A9500.cpp,100.0,by its jump target
@@ -3498,6 +3516,8 @@ address,status,source,score,detail
 0x001B2950,matched,src/game/trivial/001B.cpp,100.0,
 0x001B2D00,matched,src/game/trivial/001B.cpp,100.0,
 0x001B2D10,matched,src/game/trivial/001B.cpp,100.0,
+0x001B2D20,matched,src/game/night4b23/f001B2D20.cpp,100.0,
+0x001B2D60,matched,src/game/night4b23/f001B2D60.cpp,100.0,
 0x001B45D0,matched,src/game/trivial/001B.cpp,100.0,
 0x001B45E0,matched,src/game/trivial/001B.cpp,100.0,
 0x001B5210,matched,src/game/auto/001B.cpp,100.0,
@@ -3516,6 +3536,7 @@ address,status,source,score,detail
 0x001B6650,matched,src/game/auto/001B6660.cpp,100.0,by its jump target
 0x001B6660,matched,src/game/auto/001B6660.cpp,100.0,
 0x001B66A0,parked,src/game/auto/001B66A0.cpp,100.0,source shape
+0x001B6830,matched,src/game/night4b23/f001B6830.cpp,100.0,
 0x001B74B0,matched,src/game/auto/001B74C0.cpp,100.0,by its jump target
 0x001B74C0,matched,src/game/auto/001B74C0.cpp,100.0,
 0x001B81A0,matched,src/game/trivial/001B.cpp,100.0,
