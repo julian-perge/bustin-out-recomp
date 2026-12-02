@@ -61,7 +61,7 @@ struct S_001E7820 : virtual B1_001E7820, virtual B2_001E7820
 };
 
 // 0x001E7820
-// parked: source shape
+// parked: register tie
 void S_001E7820::FUN_001e7820()
 {
     B1_001E7820& a = *this;

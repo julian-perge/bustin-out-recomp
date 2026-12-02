@@ -3766,8 +3766,8 @@ address,status,source,score,detail
 0x001E75E0,matched,src/game/trivial/001E.cpp,100.0,
 0x001E75F0,matched,src/game/trivial/001E.cpp,100.0,
 0x001E7690,matched,src/game/trivial/001E.cpp,100.0,
-0x001E77F0,parked,src/game/night4b15/1e77f0.cpp,6.1,source shape
-0x001E7820,parked,src/game/night4b15/1e7820.cpp,6.1,source shape
+0x001E77F0,parked,src/game/night4b15/1e77f0.cpp,6.1,register tie
+0x001E7820,parked,src/game/night4b15/1e7820.cpp,6.1,register tie
 0x001E7860,matched,src/game/trivial/001E.cpp,100.0,
 0x001E7870,matched,src/game/trivial/001E.cpp,100.0,
 0x001E78A0,matched,src/game/auto/001E78A0.cpp,100.0,
