@@ -5,7 +5,7 @@ struct S_001A5240 {
 };
 
 // 0x001A5240
-// parked: register tie
+// parked: source shape
 void S_001A5240::FUN_001a5240()
 {
     int n = len();
