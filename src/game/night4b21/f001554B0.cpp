@@ -6,7 +6,7 @@ struct S1554B0
 };
 
 // 0x001554B0
-// parked: source shape
+// parked: unclassified
 int S1554B0::FUN_001554b0(int i)
 {
     return p[i + 1] + off;

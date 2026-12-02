@@ -2356,7 +2356,7 @@ address,status,source,score,detail
 0x00155330,matched,src/game/trivial/0015.cpp,100.0,
 0x001553E0,matched,src/game/trivial/0015.cpp,100.0,
 0x00155410,parked,src/game/auto/00155410.cpp,51.6,unclassified
-0x001554B0,parked,src/game/night4b21/f001554B0.cpp,34.0,source shape
+0x001554B0,parked,src/game/night4b21/f001554B0.cpp,34.0,unclassified
 0x00156710,matched,src/game/trivial/0015.cpp,100.0,
 0x00156720,matched,src/game/auto/00156720.cpp,100.0,
 0x00156740,matched,src/game/trivial/0015.cpp,100.0,
