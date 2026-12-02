@@ -1698,3 +1698,24 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
 - Evidence: For 0x000A30A0, `(info->flags >> 3) & 1` or `flags & 8` in the loop scores 27.9, and an inline `test(int i)` with `(flags >> i) & 1` or `(flags & (1 << i)) != 0` scores 100.0. The three ASCII case loops start with `mov eax,ecx` and must return this, because the void form scores 2.3. A range test `c - 'a' <= 25u` scores 38.6. 0x001E4110 matches as `S : virtual B, virtual V { char pad[0x5e4]; ... }` with 96 placeholder virtuals, then `Z* v96(int)`, a scaffold constructor and `return v96(0)->w != 0;`, and the thunk 0x001E4100 is claimed by a generated line (ADR-0024). A pad of 0x5e0 gives -0x5e8 and 0x5e4 gives -0x5ec. This extends F-0211.
 - Revisit when: the class gets a real layout.
+
+## F-0244 0x001EF9B0 matches with const methods, so non-const methods are not required
+- Status: confirmed
+- Addresses: 0x001EF9B0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: `struct Vec { T** data; int size() const {...}; T* const& operator[](int) const; }` scores 100.0, and the batch source with non-const methods also scores 100.0. The matcher reported that a const size() with a separate get(i) scores 47.7, so only that mix of forms differs. The original reloads [ecx] after the count.
+- Revisit when: a function needs a different byte layout for const and non-const methods.
+
+## F-0245 Batch 17 shapes: vector returns, a bool helper, a divide by 72 and a direct copy loop
+- Status: confirmed
+- Addresses: 0x00013DA0, 0x00197CF0, 0x00197D20, 0x0020CB90, 0x00149C20, 0x00211870, 0x001DAF30, 0x001E3F00, 0x0018EAC0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: A struct with a three-float constructor and `return V3(-x, -y, -z);` scores 100.0 for 0x00013DA0, and a named local r or a brace-init local builds a stack temporary and scores 0.0 (74 bytes against 48). 0x00197CF0 calls V3(a, b, c) with signed char members, which gives cvtsi2ss, and 0x00197D20 passes (b, a, c). 0x0020CB90 matches with a `static inline bool h(int)` called as `return h(k);`, the direct || chain scores 58.1 and a char helper 95.3. 0x00149C20 divides by 72 (0x38E38E39 with `sar edx,4`) with an 18-int element, and without the `(unsigned short)` cast it scores 72.7. 0x00211870 matches as `for (; first != last; ++first, ++dest) if (dest) *dest = *first; return dest;` on the parameters. The F-0223 helper scores 14.0 and the local-pointer loop scores 31.9 for this element size. 0x001DAF30 matches as `struct S : virtual B { Obj* o; char pad[0x158]; S(); virtual int f(short, int, int); }` with a scaffold constructor and a generated line for the thunk 0x001E3F00 (ADR-0024). The pad is a guess, a pad of 0x154 or 0x15c scores 97.7, and a raw cast scores 95.5. 0x0018EAC0 calls slots 19, 67 and 153. The six tree finds 0x001F36F0, 0x001F3720, 0x001F3790, 0x001F37C0, 0x001F39B0 and 0x001F39E0 return a one-pointer iterator by value, in the loops of F-0220.
+- Revisit when: the classes get real layouts.
+
+## F-0246 0x00113060 shifts down a 32-int array and stays at 26.0 in nine forms
+- Status: open
+- Addresses: 0x00113060
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: The original (0x00113060 to 0x00113089) has `mov edx,[ecx+0x80]; dec edx; cmp eax,edx`, an `inc eax` loop and `dec dword [ecx+0x80]` at the end. VC71 builds sub, add and `add [ecx+0x80],-1`. For, while, do-while, pointer, local and `n -= 1` forms score 26.0 at best with the first difference at +0xA, and `while (i+1<n)` scores 6.1. That the flags differ is a guess (F-0123, F-0128), and no build at other flags was made.
+- Next: settle F-0123 with a build at other flags.
