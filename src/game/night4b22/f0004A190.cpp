@@ -10,20 +10,14 @@ struct S_0004A190
 };
 
 // 0x0004A190
-// parked: source shape
 unsigned char S_0004A190::FUN_0004a190()
 {
-    int i = pos;
+    unsigned char r;
     if (flag) {
-        unsigned char r = buf[i];
-        pos = i + 1;
-        return r;
+        r = buf[pos++];
+    } else {
+        r = buf[pos++] << 4;
+        r += buf[pos] >> 4;
     }
-    unsigned char a = buf[i];
-    ++i;
-    pos = i;
-    unsigned char b = buf[i];
-    a <<= 4;
-    b >>= 4;
-    return a + b;
+    return r;
 }

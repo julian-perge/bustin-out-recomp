@@ -1,4 +1,9 @@
-struct Arr { int* d; };
+struct Arr
+{
+    int* d;
+    int size() const { return d ? d[-1] : 0; }
+    int at(int i) const { return d[i - 1]; }
+};
 struct S_001C0AE0
 {
     int pad[2];
@@ -7,13 +12,9 @@ struct S_001C0AE0
 };
 
 // 0x001C0AE0
-// parked: source shape
 int S_001C0AE0::FUN_001c0ae0(int i, int unused)
 {
-    if (a && i >= 1) {
-        int n = a->d ? a->d[-1] : 0;
-        if (i <= n)
-            return a->d[i - 1];
-    }
+    if (a && i >= 1 && i <= a->size())
+        return a->at(i);
     return 0;
 }

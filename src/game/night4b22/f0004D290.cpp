@@ -1,7 +1,6 @@
 struct V4
 {
     float x, y, z, w;
-    V4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
 struct Q_0004D290
 {
@@ -16,13 +15,16 @@ struct S_0004D290
 };
 
 // 0x0004D290
-// parked: source shape
 void S_0004D290::FUN_0004d290(float* o)
 {
-    Q_0004D290* t = q;
-    float x = t->x, y = t->y, z = t->z, w = t->w;
-    o[0] = x;
-    o[1] = y;
-    o[2] = z;
-    o[3] = w;
+    const Q_0004D290* t = q;
+    V4 v;
+    v.x = t->x;
+    v.y = t->y;
+    v.z = t->z;
+    v.w = t->w;
+    o[0] = v.x;
+    o[1] = v.y;
+    o[2] = v.z;
+    o[3] = v.w;
 }
