@@ -1,10 +1,13 @@
-inline void cp(int* d, int* s, int n){ for(;0<n;--n,++d,++s) *d=*s; }
-// 0x0020DCB0
-// parked: source shape
-int* FUN_0020dcb0(int* first, int* last, int* dest)
+inline int* cp(int* first, int* last, int* d)
 {
-    int* d = dest;
-    for (int n = last - first; 0 < n; --n, ++d, ++first)
+    int n = last - first;
+    for (; n > 0; --n, ++first, ++d)
         *d = *first;
     return d;
+}
+
+// 0x0020DCB0
+int* FUN_0020dcb0(int* first, int* last, int* dest)
+{
+    return cp(first, last, dest);
 }

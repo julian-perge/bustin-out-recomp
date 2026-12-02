@@ -18,7 +18,7 @@ struct S_00183930
 };
 
 // 0x00183930
-// parked: unclassified
+// parked: source shape
 void S_00183930::FUN_00183930(V_00183930* out)
 {
     out->set(&v);
