@@ -4,7 +4,7 @@ Each decision about method or architecture gets a numbered file with Status, Dat
 
 | ADR | Decision | Status |
 |---|---|---|
-| [0001](0001-byte-matching-with-a-gamecube-donor.md) | A byte-matching decomp with the GameCube decomp as donor; the recomp is a phase 2 harness | Accepted |
+| [0001](0001-byte-matching-with-a-gamecube-donor.md) | A byte-matching decomp with the GameCube decomp as donor; the recomp is a phase 2 harness | Accepted; the harness is named by ADR-0025 |
 | [0002](0002-text-is-the-source-of-truth.md) | Text files are the source of truth; Ghidra is rebuilt from them | Accepted |
 | [0003](0003-ghidra-mcp-first-one-writer.md) | ghidra-mcp first for analysis, one writer at a time | Accepted; the writer is named by a label in ADR-0021 |
 | [0004](0004-toolchain-and-default-flags.md) | XDK 5558.2 VC71 under wibo, default `/O2 /G7 /arch:SSE` | Accepted; the default flags are amended by ADR-0017 |
@@ -28,3 +28,4 @@ Each decision about method or architecture gets a numbered file with Status, Dat
 | [0022](0022-function-hash-covers-function-starts.md) | The functions hash of the sync stamp covers only the function starts, so a function rename asks for `sync apply` and not for a rebuild | Accepted |
 | [0024](0024-scaffold-constructor-for-a-thunk-check.md) | A `scaffold` line allows an empty constructor or destructor with no address comment, and the check compares a thunk of such a class by its jump target | Accepted |
 | [0023](0023-unattended-run.md) | An unattended run: one session runs matcher batches on a run branch `match/night-<date>` with a draft pull request, the user merges it, and no sandbox is used | Accepted |
+| [0025](0025-phase-2-harness-is-the-xboxxberecomp-fork.md) | The phase 2 harness is a native macOS build of bustinout-recomp on the XboxXBERecomp fork, and a `nonmatching` function enters a rebuilt XBE only when it fits the original extent | Accepted |
