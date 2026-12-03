@@ -4,14 +4,14 @@ This is the project's method document. It began as the design of 2026-10-10 and 
 
 ## Intent
 
-The goal is a byte-matching decompilation of the Xbox version of The Sims Bustin' Out: C++ that compiles with the original compiler to the exact bytes of the retail `default.xbe`. A static recompilation (xboxrecomp) is not the goal in itself. It serves as a runtime harness that checks the behavior of decompiled code and supplies evidence for naming.
+The goal is a byte-matching decompilation of the Xbox version of The Sims Bustin' Out: C++ that compiles with the original compiler to the exact bytes of the retail `default.xbe`. A static recompilation (on the XboxXBERecomp fork, [ADR-0025](adr/0025-phase-2-harness-is-the-xboxxberecomp-fork.md)) is not the goal in itself. It serves as a runtime harness that checks the behavior of decompiled code and supplies evidence for naming.
 
 Decisions made at the start:
 
 | Question | Decision |
 |---|---|
 | End goal | Decomp harness: the recomp exists to support the decomp |
-| Build host | One macOS machine. The compiler runs under wibo, and the harness is built with llvm-mingw and run under Wine (Sikarugir) |
+| Build host | One macOS machine. The compiler runs under wibo, and the harness is a native macOS arm64 build of bustinout-recomp on the XboxXBERecomp fork (ADR-0025) |
 | Bar for correctness | Byte-matching with the original compiler |
 | Platform | Xbox is the matching target. The GameCube version is a donor of names, types and draft C++ |
 | Compiler | The XDK 5558 compiler, from the user's own SDK archives. ADR-0004 set the default flags, and ADR-0017 added `/GX` |
@@ -162,10 +162,10 @@ The results of each batch, with what matched, what was parked and why, go into t
 The decompiled C++ compiles to 32-bit Xbox code, while the recomp host is a 64-bit program. Matched functions therefore reach the harness through a rebuilt XBE, not by being linked in directly.
 
 1. Rebuild the XBE. Link the matched objects, plus target objects for everything else, at their original addresses, and wrap the result back into an XBE. While all code is either matched or original, the result must be byte-identical to `orig/default.xbe`, which checks the whole build end to end.
-2. Run it in the harness. Lift the rebuilt XBE with xboxrecomp, starting from KraftMacAndChee/Mercenaries-Recompiled on the PR #2 branch (`ports/linux-crosscompile-and-ssaa`), the macOS build path already verified to compile. Build with llvm-mingw under `env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS` and run under Sikarugir. Known work:
-   - XDK 5558 differences. The kernel version 5849 is hardcoded in `src/kernel/kernel_bridge.c` and `src/kernel/kernel_xbox.c`. SDK function names come from phase 1's `sdk` tier.
-   - The macOS address fix, applied in source: the arena search starts at 0x7000000000.
-   - The black screen seen with the Clang build of Mercenaries, which gets debugged here.
+2. Run it in the harness: a build of julian-perge/bustinout-recomp on the julian-perge/XboxXBERecomp fork, run natively on macOS arm64 ([ADR-0025](adr/0025-phase-2-harness-is-the-xboxxberecomp-fork.md)). The rebuilt file goes into the harness build's `assets/` as `default.xbe`, and the build lifts it again. Rules and known work:
+   - A `nonmatching` function goes into a rebuilt XBE only when it fits in the extent of the original function, so the addresses in bustinout-recomp's `config/game.toml` stay true.
+   - A function that bustinout-recomp's `src/game` replaces with `X86_FUNC` is tested only with that hook left out of the build.
+   - A harness build that reads a rebuilt XBE without changing the release build, and a check that a `nonmatching` function fits its extent.
 3. Use it for:
    - differential runs: scripted scenarios with call traces and memory snapshots, comparing the original with a rebuild that contains a `nonmatching` function
    - runtime traces of which functions run during which game actions, as naming evidence
@@ -191,7 +191,7 @@ Then move to a halo-1-style csplit layout and start matching `.data` and `.rdata
 | M3 First batch | One matcher batch merged through the full gate, with lessons folded back into the agent prompts |
 | M4 Steady state | Batches run routinely and progress is tracked in `docs/LEDGER.md`. No percentage target is set until M3 shows the pace |
 | M5 Larger functions | A byte shape among functions larger than the gen_trivial set is found, and one matcher batch of that shape merges through the full gate, with its cost per matched function recorded |
-| M6 Harness | The rebuilt XBE is byte-identical, and the harness reaches the main menu under Wine on macOS |
+| M6 Harness | The rebuilt XBE is byte-identical, and the harness reaches the main menu natively on macOS |
 | M7 Layout | Source-file splits and data matching are under way |
 
 ## Risks
@@ -200,7 +200,7 @@ Then move to a halo-1-style csplit layout and start matching `.data` and `.rdata
 |---|---|
 | False relocations | The re-link check and the relocation comparison of `bodecomp.match` |
 | Wrong names carried over from GameCube | The two-evidence rule and the tiers |
-| The harness inherits the Mercenaries black screen | Phase 2 does not block matching. If it stalls, xemu can run the rebuilt XBE for behavior checks, which needs BIOS and MCPX dumps from the user's console |
+| A `nonmatching` function does not fit the extent of the original | It stays out of the rebuilt XBE (ADR-0025). Phase 2 does not block matching. If the harness stalls, xemu can run the rebuilt XBE for behavior checks, which needs BIOS and MCPX dumps from the user's console |
 | Two agents writing to Ghidra at once | Only one namer writes at a time |
 | Copyrighted files in git | The ISO, the XDK and anything extracted stay gitignored |
 
@@ -215,5 +215,5 @@ The project's own scripts are tested with pytest on small synthetic COFF fixture
 - n64decomp/mk64: splat-based N64 layout.
 - daftblazer/bustin-out-decomp: the GameCube `G4ME69` matching decomp, built with SN ProDG GCC 2.95.2. Its `tools/align_sims2.py` aligns functions with The Sims 2.
 - natebag/Sims2DECOMP: The Sims 2 GameCube symbol map.
-- KraftMacAndChee/Mercenaries-Recompiled: the xboxrecomp toolkit. See `docs/GETTING_STARTED.md` for new titles.
+- julian-perge/XboxXBERecomp (branch `port/tgp482-main`) and julian-perge/bustinout-recomp: the SDK fork and the port that make the phase 2 harness (ADR-0025).
 - decomp.me and decompme_compilers: kept as a reference for how compilers are packaged and not used in the workflow. Note that its `msvc7.1` entry downloads a file named `msvc7.0.tar.gz`. Whether that is only a naming slip has not been checked.

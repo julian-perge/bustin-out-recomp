@@ -50,6 +50,6 @@ What stays out of git (`.gitignore`): the disc image and every archive (`*.iso`,
 
 What is out of scope for the tooling now:
 
-- The recomp harness, which runs rebuilt code under xboxrecomp. It is milestone M6.
+- The recomp harness, which runs rebuilt code in a build of bustinout-recomp on the XboxXBERecomp fork (ADR-0025). It is milestone M6.
 - Source-file splits and the matching of `.data` and `.rdata`. They are milestone M7.
 - Setup on another machine. The scripts in `tools/` have default paths for one machine, which a later milestone replaces.

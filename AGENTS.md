@@ -1,6 +1,6 @@
 # The Sims Bustin' Out (Xbox) decomp
 
-A byte-matching decompilation of the Xbox release: C++ that VC71 compiles back to the original bytes of `default.xbe`. The GameCube decomp (daftblazer/bustin-out-decomp) donates names, types and draft C++. The xboxrecomp static recompiler is only a phase 2 harness (ADR-0001). The method is in `docs/METHODOLOGY.md`.
+A byte-matching decompilation of the Xbox release: C++ that VC71 compiles back to the original bytes of `default.xbe`. The GameCube decomp (daftblazer/bustin-out-decomp) donates names, types and draft C++. A static recompilation on the XboxXBERecomp fork is only a phase 2 harness (ADR-0001, ADR-0025). The method is in `docs/METHODOLOGY.md`.
 
 ## Start here
 
