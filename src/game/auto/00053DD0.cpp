@@ -52,7 +52,7 @@ public:
     virtual void FUN_00017C90(int sender, int message);
     virtual void FUN_001247C0(UnkTargetBase* child);
     virtual void FUN_00145D30(int a1);
-    virtual void FUN_00145830(int a1, int a2, int a3, int a4);
+    virtual void FUN_00145830(int a1, EVec3 a2);
     virtual void FUN_00146280();
     virtual void FUN_00146240();
     virtual void FUN_00146250();
