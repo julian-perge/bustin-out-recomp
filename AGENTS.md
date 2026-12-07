@@ -26,7 +26,7 @@ A byte-matching decompilation of the Xbox release: C++ that VC71 compiles back t
 - A causal claim ("X caused Y") says whether it rests on evidence or is a guess.
 - Repo documents are ASCII only.
 - A toolchain problem that costs time becomes a GitHub issue labeled `needs-triage`, with the symptom, the cause (evidence or guess) and the fix.
-- Git: local commits and merges to local `main` are allowed in this repo. An agent pushes a feature branch and opens a pull request without asking. A push to `main` and adding a remote need the user's OK.
+- Git: local commits and merges to local `main` are allowed in this repo. An agent pushes a feature branch and opens a pull request without asking. A push to `main` and adding a remote need the user's OK. These rules win over the push and merge rules of `~/.claude/CLAUDE.md`, also in an unattended run.
 
 ## Ownership
 
