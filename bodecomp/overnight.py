@@ -394,18 +394,18 @@ def check_origin_main(m: Machine) -> str | None:
 def check_xbe(m: Machine) -> str | None:
     path = m.root / XBE
     if not path.is_file():
-        return f"{XBE} is missing"
+        return f"{XBE.as_posix()} is missing"
     digest = hashlib.sha256()
     with path.open("rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
     if digest.hexdigest() != EXPECTED_XBE_SHA256:
-        return f"{XBE} has SHA-256 {digest.hexdigest()}"
+        return f"{XBE.as_posix()} has SHA-256 {digest.hexdigest()}"
     return None
 
 
 def check_inputs(m: Machine) -> str | None:
-    missing = [str(p) for p in INPUTS if not (m.root / p).exists()]
+    missing = [p.as_posix() for p in INPUTS if not (m.root / p).exists()]
     return f"missing {', '.join(missing)}" if missing else None
 
 

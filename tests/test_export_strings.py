@@ -1,4 +1,5 @@
 import os
+import shutil
 import socket
 import subprocess
 import threading
@@ -28,7 +29,7 @@ def fake_ghidra(tmp_path: Path, output: str) -> Path:
 def run(tmp_path: Path, url: str, home: Path) -> subprocess.CompletedProcess:
     env = {**os.environ, "GHIDRA_MCP_URL": url, "GHIDRA_HOME": str(home)}
     return subprocess.run(
-        [str(SCRIPT), str(tmp_path / "strings.tsv")],
+        [shutil.which("bash"), SCRIPT.as_posix(), str(tmp_path / "strings.tsv")],
         env=env,
         capture_output=True,
         text=True,

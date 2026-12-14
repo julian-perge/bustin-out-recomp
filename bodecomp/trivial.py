@@ -317,7 +317,7 @@ def generate(
     if problems:
         return {}, {}, problems
     if not (root / REFS).exists():
-        return {}, {}, [f"{REFS} is missing; run tools/export-strings.sh"]
+        return {}, {}, [f"{REFS.as_posix()} is missing; run tools/export-strings.sh"]
     table = read_target_table(root / TARGET_SYMBOLS)
     xbe = Xbe.parse((root / XBE).read_bytes())
     literals = read_literals(root / REFS, xbe)
