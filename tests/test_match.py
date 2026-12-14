@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from bodecomp.cl import CL, WIBO, CompileResult, compile_cpp
+from bodecomp.cl import COMPILER, CompileResult, compile_cpp
 from bodecomp.coff import Reloc, parse
 from bodecomp.match import (
     FLAGS,
@@ -406,7 +406,7 @@ def test_run_compiles_two_sources_at_the_same_time(tmp_path):
 
 
 needs_toolchain = pytest.mark.skipif(
-    not (ROOT / WIBO).exists() or not (ROOT / CL).exists(),
+    not all((ROOT / path).exists() for path in COMPILER),
     reason="VC71 toolchain is not set up",
 )
 

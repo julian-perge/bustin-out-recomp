@@ -7,7 +7,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-from bodecomp.cl import WIBO, compiler_version
+from bodecomp.cl import WIBO, WINDOWS, compiler_version
 
 DEFAULT_ARCHIVE = Path("xbox-sdks/2003-06 - 5558.2 - SDK.7z")
 INSTALLER = "XDKSetup5558.2.exe"
@@ -17,9 +17,13 @@ WIBO_URL = "https://github.com/decompals/wibo/releases/download/1.2.0/wibo-macos
 
 def unpack_xdk(archive: Path, root: Path, work: Path) -> None:
     work.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["7zz", "x", "-y", f"-o{work}", str(archive), INSTALLER], check=True)
+    # 7-Zip installs as 7zz from Homebrew and as 7z from MSYS2.
+    sevenzip = shutil.which("7zz") or shutil.which("7z") or "7zz"
     subprocess.run(
-        ["7zz", "x", "-y", f"-o{work}", str(work / INSTALLER), *WANTED], check=True
+        [sevenzip, "x", "-y", f"-o{work}", str(archive), INSTALLER], check=True
+    )
+    subprocess.run(
+        [sevenzip, "x", "-y", f"-o{work}", str(work / INSTALLER), *WANTED], check=True
     )
     shutil.copytree(work / "XDK/xbox", root / "tools/xdk/xbox", dirs_exist_ok=True)
 
@@ -44,7 +48,8 @@ def main(argv: list[str] | None = None) -> None:
 
     root = Path.cwd()
     unpack_xdk(args.archive, root, args.work_dir)
-    install_wibo(root)
+    if not WINDOWS:
+        install_wibo(root)
     print(f"CL.Exe version {compiler_version(root)}")
 
 

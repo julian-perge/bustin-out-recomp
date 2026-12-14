@@ -1,4 +1,5 @@
 import os
+import shutil
 import socket
 import subprocess
 import threading
@@ -18,7 +19,7 @@ def closed_url() -> str:
 def run(address_list: Path, url: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "GHIDRA_MCP_URL": url}
     return subprocess.run(
-        [str(SCRIPT), str(address_list)],
+        [shutil.which("bash"), SCRIPT.as_posix(), str(address_list)],
         env=env,
         capture_output=True,
         text=True,

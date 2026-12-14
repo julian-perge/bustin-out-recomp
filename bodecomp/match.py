@@ -104,13 +104,14 @@ def scan_source(path: Path, text: str) -> tuple[list[Marked], list[str]]:
                 found.append(Marked(int(body.group(1), 16), path, "", "", True))
             else:
                 problems.append(
-                    f"{path}:{i + 1}: generated needs one 8-digit 0xADDRESS"
+                    f"{path.as_posix()}:{i + 1}: generated needs one 8-digit 0xADDRESS"
                 )
             continue
         if s := SCAFFOLD_LINE.match(line.strip()):
             if not decorated_prefixes(s.group(1))[0].startswith(("??0", "??1")):
                 problems.append(
-                    f"{path}:{i + 1}: scaffold takes only a constructor or a destructor"
+                    f"{path.as_posix()}:{i + 1}: "
+                    "scaffold takes only a constructor or a destructor"
                 )
             continue
         m = ADDRESS_LINE.match(line.strip())
@@ -122,7 +123,9 @@ def scan_source(path: Path, text: str) -> tuple[list[Marked], list[str]]:
             parked = p.group(1)
             j += 1
             if parked not in BLOCKERS:
-                problems.append(f"{path}:{j}: unknown blocker class {parked!r}")
+                problems.append(
+                    f"{path.as_posix()}:{j}: unknown blocker class {parked!r}"
+                )
         head = ""
         while j < len(lines) and "(" not in head:
             head += " " + lines[j]
@@ -135,7 +138,9 @@ def scan_source(path: Path, text: str) -> tuple[list[Marked], list[str]]:
         else:
             name = before.split()[-1].lstrip("*&") if "(" in head else ""
         if not name:
-            problems.append(f"{path}:{i + 1}: no function definition follows")
+            problems.append(
+                f"{path.as_posix()}:{i + 1}: no function definition follows"
+            )
             continue
         found.append(Marked(int(m.group(1), 16), path, name, parked))
     return found, problems
@@ -175,7 +180,8 @@ def read_declared(root: Path, source: Path) -> tuple[list[Declared], list[str]]:
             body = DECLARED_BODY.fullmatch(m.group(1))
             if not body:
                 problems.append(
-                    f"{path}:{i}: declared needs an 8-digit 0xADDRESS and a name"
+                    f"{path.as_posix()}:{i}: "
+                    "declared needs an 8-digit 0xADDRESS and a name"
                 )
                 continue
             parts = body.group(2).split("::")
@@ -183,12 +189,13 @@ def read_declared(root: Path, source: Path) -> tuple[list[Declared], list[str]]:
             prefix = decorated_prefixes(body.group(2))[0]
             if not (member or prefix.startswith(("??0", "??1"))):
                 problems.append(
-                    f"{path}:{i}: declared takes only a constructor, a destructor "
-                    f"or a member function, not {body.group(2)}"
+                    f"{path.as_posix()}:{i}: declared takes only a "
+                    "constructor, a destructor or a member function, not "
+                    f"{body.group(2)}"
                 )
             else:
                 address = int(body.group(1), 16)
-                found.append(Declared(address, body.group(2), f"{path}:{i}"))
+                found.append(Declared(address, body.group(2), f"{path.as_posix()}:{i}"))
     return found, problems
 
 
@@ -504,7 +511,8 @@ def scan(root: Path) -> tuple[list[Marked], list[str]]:
     for m in marked:
         if m.address in seen:
             problems.append(
-                f"0x{m.address:08X} is claimed by {seen[m.address]} and {m.source}"
+                f"0x{m.address:08X} is claimed by "
+                f"{seen[m.address].as_posix()} and {m.source.as_posix()}"
             )
         seen[m.address] = m.source
     problems += misdeclared
@@ -561,7 +569,9 @@ def try_sources(
         found, bad = scan_source(source, path.read_text())
         problems += bad + read_declared(root, source)[1]
         if not found and not bad:
-            problems.append(f"{source}: no address comment and no generated line")
+            problems.append(
+                f"{source.as_posix()}: no address comment and no generated line"
+            )
         groups.append((source, found))
     if problems:
         return [], problems

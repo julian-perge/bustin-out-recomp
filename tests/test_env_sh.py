@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 ENV_SH = ROOT / "tools" / "env.sh"
 HOMEBREW_PATH = "/opt/homebrew"
+needs_homebrew_host = pytest.mark.skipif(
+    sys.platform == "win32", reason="env.sh finds Ghidra under Homebrew"
+)
 
 
 def make_ghidra(prefix: Path, version: str) -> Path:
@@ -37,6 +41,7 @@ def source_env(tmp_path: Path, **env) -> subprocess.CompletedProcess:
     )
 
 
+@needs_homebrew_host
 def test_existing_ghidra_home_wins(tmp_path):
     prefix = tmp_path / "brew"
     make_ghidra(prefix, "12.2")
@@ -46,6 +51,7 @@ def test_existing_ghidra_home_wins(tmp_path):
     assert result.stdout.strip() == "/somewhere/else"
 
 
+@needs_homebrew_host
 def test_brew_prefix_is_used_and_the_highest_version_wins(tmp_path):
     prefix = tmp_path / "brew"
     make_ghidra(prefix, "9.9")
@@ -57,6 +63,7 @@ def test_brew_prefix_is_used_and_the_highest_version_wins(tmp_path):
     assert result.stdout.strip() == str(newest)
 
 
+@needs_homebrew_host
 def test_homebrew_prefix_is_used_when_brew_is_missing(tmp_path):
     prefix = tmp_path / "brew"
     home = make_ghidra(prefix, "12.2")
@@ -66,6 +73,7 @@ def test_homebrew_prefix_is_used_when_brew_is_missing(tmp_path):
     assert result.stdout.strip() == str(home)
 
 
+@needs_homebrew_host
 def test_missing_ghidra_exits_1_and_names_the_tried_paths(tmp_path):
     prefix = tmp_path / "brew"
     prefix.mkdir()

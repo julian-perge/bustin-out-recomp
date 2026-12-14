@@ -4,6 +4,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -16,6 +17,9 @@ from bodecomp import sync
 from bodecomp.symbols import Entry, write_symbols
 
 SCRIPT = Path(__file__).resolve().parent.parent / "tools/session-start.sh"
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="needs a PATH of symlinked Unix tools"
+)
 FINDINGS = (
     "# Findings\n\n## F-0001 Done thing\n- Status: confirmed\n\n"
     "## F-0002 Open thing\n- Status: open\n"
@@ -331,9 +335,7 @@ def test_a_renamed_function_asks_for_sync_apply(tmp_path, monkeypatch):
         [SYMBOLS[0], replace(SYMBOLS[1], name="OtherName"), SYMBOLS[2]],
     )
     line = freshness_line(root, tmp_path)
-    assert line == (
-        "ghidra project: names changed, run sync apply and sync check"
-    )
+    assert line == ("ghidra project: names changed, run sync apply and sync check")
 
 
 def test_a_function_size_change_asks_for_sync_apply(tmp_path, monkeypatch):
@@ -343,9 +345,7 @@ def test_a_function_size_change_asks_for_sync_apply(tmp_path, monkeypatch):
         [SYMBOLS[0], replace(SYMBOLS[1], size=24), SYMBOLS[2]],
     )
     line = freshness_line(root, tmp_path)
-    assert line == (
-        "ghidra project: names changed, run sync apply and sync check"
-    )
+    assert line == ("ghidra project: names changed, run sync apply and sync check")
 
 
 def test_other_changed_lines_ask_for_sync_apply(tmp_path, monkeypatch):
@@ -355,9 +355,7 @@ def test_other_changed_lines_ask_for_sync_apply(tmp_path, monkeypatch):
         [*SYMBOLS[:2], replace(SYMBOLS[2], name="g_other")],
     )
     line = freshness_line(root, tmp_path)
-    assert line == (
-        "ghidra project: names changed, run sync apply and sync check"
-    )
+    assert line == ("ghidra project: names changed, run sync apply and sync check")
 
 
 def test_no_symbols_file_says_so(tmp_path):
