@@ -1,14 +1,18 @@
+import sys
 from pathlib import Path
 
 import pytest
 
 from bodecomp.cl import ToolchainMissing, build_command, check_toolchain, compile_cpp
 
+WINDOWS = sys.platform == "win32"
+WRAPPER = [] if WINDOWS else ["tools/wibo/wibo"]
+
 
 def test_build_command_orders_wrapper_compiler_flags_output_source():
     cmd = build_command(Path("src/m0/a.cpp"), Path("build/m0/O2/a.obj"), ["/O2", "/G6"])
     assert cmd == [
-        "tools/wibo/wibo",
+        *WRAPPER,
         "tools/xdk/xbox/bin/vc71/CL.Exe",
         "/nologo",
         "/c",
@@ -24,7 +28,8 @@ def test_missing_toolchain_names_path_and_setup_command(tmp_path):
     with pytest.raises(ToolchainMissing) as info:
         check_toolchain(tmp_path)
     message = str(info.value)
-    assert "tools/wibo/wibo" in message
+    first = "tools/xdk/xbox/bin/vc71/CL.Exe" if WINDOWS else "tools/wibo/wibo"
+    assert first in message
     assert "bodecomp.setup_xdk" in message
 
 
@@ -38,6 +43,7 @@ def fake_toolchain(root: Path, wibo_script: str, executable: bool = True) -> Non
     cl.write_bytes(b"")
 
 
+@pytest.mark.skipif(WINDOWS, reason="the fake compiler is a shell script")
 def test_hung_compiler_becomes_a_failed_result(tmp_path):
     fake_toolchain(tmp_path, "#!/bin/sh\nsleep 5\n")
     result = compile_cpp(

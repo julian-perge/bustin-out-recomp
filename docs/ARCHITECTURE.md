@@ -27,7 +27,7 @@ config/symbols.txt + config/functions.csv
    -- bodecomp.readme ---> the progress block of README.md
 ```
 
-1. Inputs and setup. `bodecomp.setup_inputs` extracts `default.xbe` from the user's disc image into `orig/` and checks its SHA-256. `bodecomp.setup_xdk` unpacks VC71 and the SDK libraries from the user's XDK archive into `tools/xdk/`, and installs wibo.
+1. Inputs and setup. `bodecomp.setup_inputs` extracts `default.xbe` from the user's disc image into `orig/` and checks its SHA-256. `bodecomp.setup_xdk` unpacks VC71 and the SDK libraries from the user's XDK archive into `tools/xdk/`, and installs wibo. Windows runs CL.Exe directly, without wibo.
 2. Ghidra rebuild and sync. The ghidra-xbe loader imports the XBE into a headless Ghidra project, and the ghidra-mcp server (`tools/ghidra-mcp-headless.sh`) serves it on port 8089. `bodecomp.sync` copies names between the project and `config/symbols.txt`. SDK functions get names from byte matches against the XDK libraries (`bodecomp.libmatch`, [ADR-0005](adr/0005-sdk-names-from-stamped-libraries.md)), and game functions from their strings (`bodecomp.names`).
 3. Delink. `bodecomp.split` lists the units from the function starts. `tools/delink.sh` runs the ghidra-delinker scripts headless, and `bodecomp.unitsplit` cuts one COFF object per unit into `build/target/units/` ([ADR-0006](adr/0006-per-unit-objects-and-the-relink-gate.md)).
 4. The re-link gate. `bodecomp.relink` links every unit at its original address. It must report 0 mismatched bytes, 0 unresolved names and 0 unit problems, which shows that the units are an exact cut of `.text`.
