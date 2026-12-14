@@ -39,7 +39,7 @@ Where to start reading in the repo's tooling. [ARCHITECTURE.md](ARCHITECTURE.md)
 | `build/` | Target units, built objects, string exports and logs. |
 | `ghidra/` | The Ghidra project, rebuilt from text. |
 | `xbox-sdks/` | The user's XDK archive. |
-| `tasks/` | Plan scratch of the agent-skills workflow. |
+| `tasks/` | Plan scratch. |
 
 [ARCHITECTURE.md](ARCHITECTURE.md), "Boundaries", lists the directories that git ignores.
 

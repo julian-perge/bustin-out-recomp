@@ -43,11 +43,6 @@ cat "$FAKE_DIR/$name" 2>/dev/null
 exit 0
 """
 
-FAKE_AGENT_SKILLS = """#!/bin/bash
-cat "$FAKE_DIR/next" 2>/dev/null
-exit 0
-"""
-
 FAKE_PGREP = """#!/bin/bash
 # Reports a process only for the pattern in $FAKE_RUNNING.
 for last; do :; done
@@ -80,7 +75,7 @@ def closed_url() -> str:
 
 
 class Sources:
-    """A PATH that holds the real hook tools and fakes of gh, agent-skills and pgrep."""
+    """A PATH that holds the real hook tools and fakes of gh and pgrep."""
 
     def __init__(self, tmp_path: Path):
         self.fake_dir = tmp_path / "fake"
@@ -94,7 +89,6 @@ class Sources:
         (self.bin / "pgrep").unlink()
         self.install("pgrep", FAKE_PGREP)
         self.install("gh", FAKE_GH)
-        self.install("agent-skills", FAKE_AGENT_SKILLS)
 
     def install(self, name: str, text: str) -> None:
         path = self.bin / name
@@ -135,12 +129,6 @@ def full_sources(tmp_path: Path) -> Sources:
     sources.put("prs", "#70 feat: the hook (feat/60-x)\n#71 docs: a note (docs/y)\n")
     sources.put("issues", "#60 T3: generate the block\n")
     sources.put("merged", "#69 Merge pull request #69 from x\n")
-    sources.put(
-        "next",
-        "# What to do next\n\n| # | Title | Command |\n| --- | --- | --- |\n"
-        "| #30 (frontier) | one | `/agent-skills:build #30` |\n"
-        "| #31 (frontier) | two | `/agent-skills:build #31` |\n",
-    )
     return sources
 
 
@@ -163,8 +151,6 @@ def test_prints_every_source(tmp_path):
     assert "  #70 feat: the hook (feat/60-x)" in out
     assert "assigned issues:" in out
     assert "  #60 T3: generate the block" in out
-    assert "next:" in out
-    assert "  /agent-skills:build #30 (frontier)" in out
     assert "last merged pull request: #69 Merge pull request #69 from x" in out
     assert "F-0002 open: Open thing" in out
     assert "F-0001" not in out
@@ -200,7 +186,6 @@ def test_gh_missing_prints_one_line_per_source_and_goes_on(tmp_path):
         "last merged pull request",
     ):
         assert f"{source}: unavailable (gh is not installed)" in out
-    assert "next:" in out
     assert "F-0002 open: Open thing" in out
     assert "branch: main, uncommitted: 0" in out
     assert len(out.splitlines()) <= 40
@@ -214,17 +199,6 @@ def test_gh_failing_prints_one_line_per_source(tmp_path):
     assert "ghidra writer: unavailable (gh failed)" in result.stdout
     assert "last merged pull request: unavailable (gh failed)" in result.stdout
     assert len(result.stdout.splitlines()) <= 40
-
-
-def test_agent_skills_missing_prints_one_line_and_goes_on(tmp_path):
-    sources = full_sources(tmp_path)
-    sources.remove("agent-skills")
-    result = run(project(_repo(tmp_path)), closed_url(), sources)
-    assert result.returncode == 0
-    out = result.stdout
-    assert "next: unavailable (agent-skills is not installed)" in out
-    assert "ghidra writer: #61" in out
-    assert len(out.splitlines()) <= 40
 
 
 def test_two_assigned_ghidra_writer_tasks_print_a_warning(tmp_path):
@@ -248,7 +222,6 @@ def test_long_lists_are_capped_to_forty_lines(tmp_path):
     sources.put("prs", many)
     sources.put("issues", many)
     sources.put("writers", many)
-    sources.put("next", "".join(f"| #{i} (frontier) | t | `c` |\n" for i in range(60)))
     root = project(_repo(tmp_path))
     (root / "docs/FINDINGS.md").write_text(
         "".join(f"## F-{i:04d} T{i}\n- Status: open\n\n" for i in range(1, 60))

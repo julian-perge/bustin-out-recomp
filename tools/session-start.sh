@@ -15,7 +15,7 @@ if command -v timeout >/dev/null 2>&1; then
   LIMIT=(timeout 4)
 fi
 
-# GitHub and agent-skills answers are kept for 60 seconds, because the hook with five
+# GitHub answers are kept for 60 seconds, because the hook with five
 # network calls took more than 3 seconds (ADR-0021). A session start, a resume and a
 # compaction in a row then cost one set of calls.
 CACHE=${BODECOMP_HOOK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/bodecomp-hook}/$(printf '%s' "$ROOT" | tr '/' '_')
@@ -126,19 +126,6 @@ fi
 
 gh_list "open pull requests" 3 -- pr list --state open --json number,title,headRefName --jq "$JQ_PR"
 gh_list "assigned issues" 3 -- issue list --assignee @me --state open --json number,title --jq "$JQ_ISSUE"
-
-if command -v agent-skills >/dev/null 2>&1; then
-  if next=$(remote next agent-skills next); then
-    # Each row of the table becomes its command, so a long title never hides it.
-    rows=$(printf '%s\n' "$next" | grep '^| #[0-9]' \
-      | sed -E 's/^\| #[0-9]+( \(frontier\))? \|.*\| `([^`]*)` \|$/\2\1/')
-    print_list "next" 4 "$rows"
-  else
-    echo "next: unavailable (agent-skills failed)"
-  fi
-else
-  echo "next: unavailable (agent-skills is not installed)"
-fi
 
 gh_list "last merged pull request" 0 -- pr list --state merged --limit 1 --json number,title --jq "$JQ_ISSUE"
 
