@@ -42,7 +42,7 @@ public:
     virtual void FUN_00124700(const EVec3* position);
     virtual void FUN_00017CD0(int a1, bool a2);
     virtual void FUN_00145550();
-    virtual void FUN_00145830(int a1, int a2, int a3, int a4);
+    virtual void FUN_00145830(int a1, EVec3 a2);
     virtual void FUN_00146280();
     virtual void FUN_00146240();
     virtual void FUN_00146250();

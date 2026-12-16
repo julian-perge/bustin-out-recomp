@@ -27,7 +27,7 @@ struct EVec3
     float y;
     float z;
     EVec3() {}
-    explicit EVec3(float value) { x = y = z = value; }
+    EVec3(float value) { x = y = z = value; }
 };
 
 // The text member at +0x18 of UnkTargetBase. The function 0x00137AF0 points it at a shared buffer
@@ -109,7 +109,7 @@ public:
     virtual void FUN_001247C0(UnkTargetBase* child);
     virtual void FUN_00145550();
     virtual void FUN_00145D30(int a1);
-    virtual void FUN_00145830(int a1, int a2, int a3, int a4);
+    virtual void FUN_00145830(int a1, EVec3 a2);
     virtual void FUN_00146280();
     virtual void FUN_00145B90(int a1);
     virtual void FUN_00145630(int a1);

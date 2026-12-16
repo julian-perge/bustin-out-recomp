@@ -1341,3 +1341,584 @@ M2b Task 7 (2026-10-12) created 0x9C6B0 as a 9114-byte function ending at 0x9EA4
 - Checked: ghidra-mcp disassembly (`ret 0xC`) and test `bodecomp.match` (night 3 batch 3, 2026-12-01)
 - Evidence: `void __stdcall f(Vec4* dst, const Vec4* src, int unused) { *dst = *src; }` scores 100.0. The two-argument form scores 97.0, and a form with the unused argument first scores 93.9. What the third argument is stays unknown, because no caller was read.
 - Revisit when: a caller shows the third argument.
+
+## F-0193 0x002195A0 and 0x002195F0 build only from an if/else assignment
+- Status: confirmed
+- Addresses: 0x002195A0, 0x002195F0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 1, 2026-12-01)
+- Evidence: Both functions subtract 12 from a sum when it is 12 or more and a flag is set, and return 11 when the flag is clear. `if (flag) v -= 12; else v = 11;` scores 100.0 for both. For 0x002195A0, `return flag ? v - 12 : 11;` scores 93.9 and `if (!flag) return 11; v -= 12;` scores 66.7. The matcher parked 0x002195F0 at 58.8 with `v = 2; v -= 12;`, which steers the compiler. The reviewer compiled the if/else form in both operand orders and it matched, so the lead used it.
+- Revisit when: never.
+
+## F-0194 Four stack-pop dispatchers call through the absolute table 0x0030A1D8 and stay at 79.4
+- Status: open
+- Addresses: 0x0010E3D0, 0x0010E400, 0x00114FB0, 0x00115640, 0x0030A1D8
+- Checked: ghidra-mcp disassembly of 0x0010E3D0 and 0x0010E400, and test `bodecomp.match try` with five forms on 0x0010E3D0 (night 4 batch 1, 2026-12-01)
+- Evidence: The code is `call [ecx*4+0x30A1D8]` with `ecx = [eax] & 0x7FFF`, then `mov eax,[esi]; add esp,4; dec eax; mov [esi],eax`. The units hold no relocation for the table address. The forms `--top`, `top = top - 1`, `top--` and `top += -1` all score 79.4 with the first difference at +0x18, the reload. A save-to-local form scores 75.0. A named extern array scores 67.6, because no symbol exists at 0x0030A1D8. The other two functions were not disassembled in Ghidra.
+- Next: name the table at 0x0030A1D8 with Ghidra evidence, then retry with an extern array and check whether the reload stays (compare F-0076).
+
+## F-0195 0x001FE500 is a constructor that Ghidra has no function for
+- Status: open
+- Addresses: 0x001FE4F0, 0x001FE500
+- Checked: ghidra-mcp and test `bodecomp.match try` (night 4 batch 2, 2026-12-01)
+- Evidence: disassemble_function at 0x001FE500 fails. read_memory shows 17 bytes there, `MOV EAX,ECX; MOV ECX,[ESP+4]; MOV [EAX],ECX; MOV [EAX+4],0; RET 4`, then CC padding to 0x001FE520. 0x001FE4F0 ends in RET at 0x001FE4FF, so 0x001FE500 is not inside another function. Xrefs to 0x001FE500 are empty. The unit is 34 bytes and the matcher builds 16, which scores 47.1. A second struct with the constructor `T(int x) { a = x; b = 0; }` gives "no target unit starts here", and two overloads in one struct give "2 compiled symbols".
+- Next: a task with the ghidra-writer label creates a function at 0x001FE500 (tools/create-functions.sh, server stopped). Then retry both constructors.
+
+## F-0196 Null-guarded loads match in one form, and a constructor is not a plain member function
+- Status: confirmed
+- Addresses: 0x00194CF0, 0x001A5F40, 0x001A5F70, 0x001B0F10
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 2, 2026-12-01)
+- Evidence: For 0x00194CF0, `p = flag ? items : 0; return p[i];` scores 100.0, and `if (flag) return items[i]; return ((unsigned short*)0)[i];` scores 73.5. For 0x001A5F40 and 0x001A5F70, `if (!it) return 0; return it->unk4;` scores 100.0, and `return it ? it->unk4 : 0;` scores 75.0. For 0x001B0F10, a constructor taking two const pointers scores 100.0 and a plain member function scores 5.9, because it lacks `MOV EAX,ECX`.
+- Revisit when: never.
+
+## F-0197 A by-value EVec3 argument of virtual slot 0x00145830 needs an implicit float constructor
+- Status: confirmed
+- Addresses: 0x00057FD0, 0x00145830
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 3, 2026-12-01)
+- Evidence: 0x00057FD0 pushes the child pointer and a zeroed 12-byte stack temporary, then calls the slot at vtable offset 0x4C. `FUN_00145830((int)child, 0.0f)` with a non-explicit `EVec3(float)` scores 100.0 with 48 bytes. `EVec3(0.0f)` and a named `EVec3 z(0.0f)` build 67 bytes and score 4.5. The slot was typed with four ints and is now `(int a1, EVec3 a2)` in UnkTargetBase.h, 000BD710.cpp and 00053DD0.cpp. No other function changed. The vtable at 0x2ED510 holds 0x00057FD0 in slot 13, and nine other data addresses refer to it, so the other overrides of the slot (0x00052380, 0x0015A4B0) need their argument lists checked.
+- Revisit when: the first parameter of the slot gets a pointer type, or another caller needs `explicit`.
+
+## F-0198 Two small shapes of night 4 batch 3: an or-chain and a search loop
+- Status: confirmed
+- Addresses: 0x00040A60, 0x0020DB00
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 3, 2026-12-01)
+- Evidence: 0x00040A60 as `return a || b || ...` scores 84.2 with the first difference at +0x1D, and `if (...) return true; return false;` matches. 0x0020DB00 matches as `while (p != end && (*p)->key != k) ++p; return p;` and as a for-loop with an inner `break`. The matcher's plain for-loop form scores 79.4.
+- Revisit when: the same shape needs one specific form.
+
+## F-0199 0x000FB260 and 0x001471C0 return int in the original and stay at 91.4
+- Status: open
+- Addresses: 0x000FB260, 0x001471C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: The target is 35 bytes and ends with a second dead `RET 4`. An `int` return builds 32 bytes and scores 91.4 in the plain, if/else and nested forms. A `bool` return builds 28 to 29 bytes and scores 2.9 to 54.3. The first difference is at +0x20. The two functions have the same body at different offsets.
+- Next: find a source form that emits the trailing `RET 4`, such as an inlined helper with a return.
+
+## F-0200 0x001AEEA0 matches in bytes with Flags() & 4, and the thunks block it
+- Status: open
+- Addresses: 0x001AEEA0, 0x001A9070, 0x001AEE90, 0x001B6380, 0x001E3DB0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: `bool f() { ...; return v->Flags() & 4; }` and the ternary form score 100.0 in bytes. `(Flags() >> 2) & 1` scores 88.9, as do `unsigned char` and `int` return types. `try` then reports that no thunk that jumps here is matched. 0x001A9070 has the same blocker: three vtordisp thunks (0x001AF000, 0x001B63E0, 0x001E3E10) have no matched row. Both functions read the virtual base by hand, and a real class with a virtual base is needed.
+- Next: identify the owning class from the thunk classes and build a scaffold form (ADR-0024).
+
+## F-0201 The 17.1 score of 0x001C2D80 and 0x001EFD50 has a first difference at +0x1
+- Status: open
+- Addresses: 0x001C2D80, 0x001EFD50
+- Checked: test `bodecomp.match try` by the reviewer, four more forms (night 4 batch 4, 2026-12-01)
+- Evidence: Helper methods, early returns, an `||` guard and a result local score 17.1, 17.1, 17.1 and 14.3. The built size is 33 or 34 bytes against 35, and the first difference is at +0x1. The matcher's claim that VC71 caches begin where the original reloads it cannot be the first difference.
+- Next: read the first bytes of the target and find what the first instruction pair is.
+
+## F-0202 Hand-written locals fix several loop shapes, and two placement-new forms also match
+- Status: confirmed
+- Addresses: 0x000F50C0, 0x000F5180, 0x000F5290, 0x001246D0, 0x001F0020, 0x001DB740, 0x001DBB30
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 4, 2026-12-01)
+- Evidence: For 0x000F5180, a pointer loop with a local `v = *p; if (v == n) return v;` scores 100.0. Without the local, `*p == n` with `return *p` scores 13.5, `return n` scores 22.9 and a while loop scores 12.2. A list walk that loads `S_Item* i = n->m_item` first matches 0x001246D0, and the bare form scores 67.5. A deque step needs `T** n = m_node - 1; m_node = n; m_first = *n;` (0x000F5290). For 0x001DB740, `new (dst) S(*src);` with a local `operator new(unsigned, void*)` scores 100.0, like `if (dst) *dst = *src;`. The same placement-new form scores 77.1 for the 0x001F0020 loop, where only the hand-written check matches.
+- Revisit when: a counterexample appears in another function.
+
+## F-0203 Five units hold a tail function that Ghidra lacks, and score 88.9 or 44.4
+- Status: open
+- Addresses: 0x000D6770, 0x000D6790, 0x000D97F0, 0x000D9810, 0x000DE9C0, 0x000DE9E0, 0x000DEBE0, 0x000DEBF0, 0x000DEC00
+- Checked: ghidra-mcp read_memory and get_xrefs_to by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: 0x000D6770 is 32 bytes ending in `c2 04 00`, followed by `8d 41 20 c3` (`lea eax,[ecx+0x20]; ret`) at 0x000D6790. disassemble_function at 0x000D6790 finds no function, and get_xrefs_to gives one data reference from 0x002E9434. 0x000D97F0 is followed by `8b 41 44 c3` at 0x000D9810, 0x000DE9C0 by `8b 41 30 c3` at 0x000DE9E0, and 0x000DEBE0 by two 16-byte call stubs and `8a 41 58 c3` at 0x000DEC00. The match compares the function's own symbol with the whole unit, so 32 of 36 bytes match and the missing 4 are the tail. The batch sources define the tails with no address comment.
+- Next: a task with the ghidra-writer label creates the five functions (tools/create-functions.sh, server stopped; compare F-0195). Then add address comments to the tails and expect 100.0.
+
+## F-0204 0x0010BC00 is parked with a worse form than a pointer do-while, and 0x00035A40 stays at 13.9
+- Status: open
+- Addresses: 0x0010BC00, 0x0010BBE0, 0x00035A40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: The original of 0x0010BC00 loops with `add eax,0x114` and ends with `inc dword [ecx+0x4500]`, the member of F-0123. The parked indexed form scores 9.4. A do-while with a `(char*)p + 0x114` step scores 28.2, and a pointer for loop with `p++` scores 17.9. The reviewer's file was a scratch file and is not kept. For 0x00035A40 the original keeps a separate `and [eax+4],0xfffffff0` store that four bitfield forms and a plain-int form fold into one.
+- Next: settle F-0123 with a build at other flags, and print the first difference of each unclassified park.
+
+## F-0205 0x00120E70 scores 86.1 in each form, so the source does not settle F-0123
+- Status: open
+- Addresses: 0x00120E70
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: The original has `mov esi,[edi+0x3b8]; dec esi`, then `rep movsd` over 8 dwords. `m_items[--m_3b8]` and a separate `m_3b8--` score 27.8. An unsigned member and argument score 86.1, the same as the kept form.
+- Next: compile at other flags, as F-0123 says.
+
+## F-0206 Five small shapes of night 4 batch 5 need one specific form
+- Status: confirmed
+- Addresses: 0x00129640, 0x000E0640, 0x002131F0, 0x00078C40, 0x00147690
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 5, 2026-12-01)
+- Evidence: 0x00129640 needs a `V(float)` constructor, and plain member stores build 16 of 36 bytes and score 0.0. 0x000E0640 without the local `E* e = *it` scores 66.7. 0x002131F0 without `int t = m_3` scores 14.3. 0x00078C40 as `return a && b && ...` scores 69.2 and matches only as `if (...) return true; return false;`. 0x00147690 has a draft in src/m0 that the tool skips, so batch 5 holds its own copy of the source.
+- Revisit when: never.
+
+## F-0207 0x001852F0, 0x00048CE0 and 0x00035A90 each hold a tail that has no Ghidra function
+- Status: open
+- Addresses: 0x001852F0, 0x00185300, 0x00048CE0, 0x00048CF0, 0x00048D00, 0x00035A90, 0x00035AB0
+- Checked: ghidra-mcp read_memory, disassemble_function and get_xrefs_to by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: 0x001852F0 is 16 bytes and 0x00185300 holds 20 more (`mov eax,[esp+8]; lea ecx,[eax+eax*8+2]; mov eax,[esp+4]; shr eax,cl; and eax,0x1ff; ret`). 0x00048CE0 is 16 bytes, followed by a 16-byte function at 0x00048CF0 (a call with 0x10 pushed) and `mov eax,[esp+8]; ret` at 0x00048D00. 0x00035A90 is 32 bytes followed by `e9 8b d5 0e 00` at 0x00035AB0. disassemble_function finds no function at the tail addresses, and get_xrefs_to for 0x00185300 is empty. The scores 44.4, 43.2 and 86.5 equal 16 of 36, 16 of 37 and 32 of 37 bytes. This is the pattern of F-0203.
+- Next: a task with the ghidra-writer label creates the tail functions (tools/create-functions.sh, server stopped). Then add address comments to the tails and expect 100.0.
+
+## F-0208 0x0021A130, 0x0021A3D0 and 0x0017D2A0 match in a more plausible form than the batch wrote
+- Status: confirmed
+- Addresses: 0x0021A130, 0x0021A3D0, 0x0017D2A0
+- Checked: test `bodecomp.match try` by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: `It FUN(It first, It last, const int* v)` returning `first` by value matches 0x0021A130 at 100.0 when `It` holds one pointer and has a default and a copy constructor. A `const int& v` variant also matches. Without the constructors it scores 55.6. The batch wrote an explicit out pointer, which transliterates the hidden return, so the reviewer failed it. For 0x0017D2A0, `while (n--) (p++)->slot5(0);` matches at 100.0, and the batch wrote `if (n) do { ... } while (--n);`. The pad of 0x1c bytes before the virtual declarations is only a filler, because VC71 puts the vtable pointer at offset 0. The lead parked the three functions as source shape with their sources kept.
+- Next: rewrite the three sources in these forms, and claim them as matched.
+
+## F-0209 0x001AE480, 0x001E4200 and 0x001C2F00 are accessors of a class with virtual bases
+- Status: open
+- Addresses: 0x001AE480, 0x001E4200, 0x001C2F00
+- Checked: ghidra-mcp disassembly and get_xrefs_to by the reviewer (night 4 batch 6, 2026-12-01)
+- Evidence: Each function reads at a negative offset from `this` ([ecx-0x150], [ecx-0x5ec], [ecx-0x28]). The callers of 0x001AE480 and 0x001E4200 are vtordisp thunks (`sub ecx,[ecx-4]; jmp`). 0x001AE480 and 0x001E4200 reach 100.0 in bytes with a hand-read virtual-base table. 0x001C2F00 scores 27.8 in five forms. The pattern of F-0120 and F-0168 applies.
+- Next: match them when a real class layout with a virtual base exists.
+
+## F-0210 A local bool fixes the setz and sete shape of mask tests and short compares
+- Status: confirmed
+- Addresses: 0x00076C90, 0x00124DE0, 0x00124FC0, 0x00125080, 0x001A95B0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: `return (flags & m) == m;` builds `xor ecx,ecx; sete cl; mov al,cl`. `bool r; if (m) r = (p->flags & m) == m; else r = p->flags != 0; return r;` gives the original `setz al` and `setnz al` and scores 100.0, and the direct form scores 38.1. For 0x00076C90, `bool r = true; if (state != 4) r = id != 0x92d8ae4a && id != 0x6bcf6ee9; return r;` scores 100.0 and an early return scores 31.7. For 0x001A95B0, `return v() == 2;` scores 70.7 and `bool r = v() == 2; return r;` scores 100.0, like the committed if/else form.
+- Revisit when: never.
+
+## F-0211 0x0018E520, 0x001A95B0 and 0x001AE1A0 match as members of classes with virtual bases
+- Status: confirmed
+- Addresses: 0x0018E520, 0x001A95B0, 0x001AF010, 0x001AE1A0, 0x001AE190
+- Checked: test `bodecomp.match` and ghidra-mcp disassembly by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: 0x0018E520 reads `[ecx+4]`, then the vbtable at +8, and calls slot 0x110 and slot 2. `struct S : virtual D, virtual V` with a virtual function in D matches at 100.0 with no cast. With only `virtual V` it scores 97.3, because the vbtable offset is +4. 0x001A95B0 and 0x001AE1A0 each have `sub ecx,[ecx-4]; jmp` thunks. `struct S : virtual B, virtual V { char pad[0x148]; S(); virtual ... override; }` with a scaffold constructor and a `generated` line for the thunk matches both bodies and the thunks at 100.0 by jump target (ADR-0024). Cast forms score 16 to 19. The layout and the pad size are guesses, and a pad of 0x14C moves the offsets to -0x154. The count of 0x0018E520 is the same cause as F-0153. This extends F-0168 and the family of F-0120.
+- Revisit when: the classes get real layouts.
+
+## F-0212 Five flag setters at 0x00114840 to 0x00114940 stay at 73.0
+- Status: open
+- Addresses: 0x00114840, 0x00114880, 0x001148C0, 0x00114900, 0x00114940
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 7, 2026-12-01)
+- Evidence: Each loads [this], applies `and ecx,0xffff80NN` and `or ecx,NN` (NN is 7, 4, 5, 6, 8), stores it, writes the word [this+2] = 0, then does `or dword [eax],0x8000` and stores the argument at [this+4]. The original is 37 bytes. Every form builds `or byte [eax+1],0x80`, with the first difference at +0x19. A union, a volatile member, an int or long type, a bitfield struct (a:3, b:12, c:1, d:16) and `*(unsigned*)this |= 0x8000` score 73.0. Unsigned short bitfields score 5.4, and a `c = 0` variant scores 70.3.
+- Next: look for what keeps the dword OR, such as a base class that holds the flag, an inline helper or the callers.
+
+## F-0213 0x00125E30 is a loop that VC71 aligns with jmp +3 and lea ecx,[ecx+0]
+- Status: open
+- Addresses: 0x00125E30
+- Checked: ghidra-mcp disassembly (37 bytes, 0x00125E30 to 0x00125E54) and test `bodecomp.match try`; the alignment jump was also seen in the raw unit (night 4 batch 7, 2026-12-01)
+- Evidence: The unit sets i = 0, keeps 1 in EAX, then loops 4 times. Each pass stores i at [esi-4] and [esi], stores al at [ecx+i+0x24], then does `add edx,eax` and `add esi,8`. A for loop, a bool flag, a do-while and an explicit return build 27 bytes with i in EAX and an immediate store, and score 0.0.
+- Next: look for an inline helper or a caller that gives a loop with a variable step of 1.
+
+## F-0214 The copy loops of 0x001EFFF0 and 0x0020DEC0 need the return of dest, and not the placement new
+- Status: confirmed
+- Addresses: 0x001EFFF0, 0x0020DEC0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 8, 2026-12-01)
+- Evidence: Both are `int* f(int* first, int* last, int* dest)` with a loop and `return dest`. Without the return the build scores 62.2. `if (dest) *dest = *first;` matches 0x001EFFF0 at 100.0, and `if (dest) new (dest) int(*first)` also matches. The batch sources use the placement-new form with a local `operator new(unsigned int, void*)`, because the compiler has no include path for <new> (C1034). The reviewer did not compile the plain form for 0x0020DEC0. Two sources that define the same global operator new would clash if linked together.
+- Revisit when: the element type is not int, or the units are linked.
+
+## F-0215 Compare operand order, insertion shift and Vec2 store order change the build of eight small functions
+- Status: confirmed
+- Addresses: 0x001C9E70, 0x00210850, 0x00089120, 0x000181E0, 0x000356B0, 0x0004CE50
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 8, 2026-12-01)
+- Evidence: 0x001C9E70 matches with `int* q = p - 1; while (v < *q) { *p = *q; p = q; q--; } *p = v;`, and `for (; p[-1] > v; --p) *p = p[-1];` scores 16.2. `*p == v` scores 97.3 for 0x00210850, and `n->key == k` scores 97.4 for 0x00089120, so `v == *p` and `k == n->key` are the forms. A Vec2 add or sub needs y computed into a local before x, then out->x stored before out->y, and direct stores score 36.8 (0x000181E0, 0x000356B0). The matcher reports that 0x0004CE50 needs `val = o ? o->get() : 0;`, because if/else emits `mov [esi+68],0` instead of `xor eax,eax`. The reviewer did not retest that claim.
+- Revisit when: never.
+
+## F-0216 0x001DADC0 and 0x001DAE40 stay at 5.3 in about ten forms
+- Status: open
+- Addresses: 0x001DADC0, 0x001DAE40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (three forms) and the reviewer (seven forms) (night 4 batch 8, 2026-12-01)
+- Evidence: Each function is 37 bytes: `mov eax,[ecx-0x5ec]; mov edx,[eax+0xc]; mov eax,[edx+ecx-0x5ec]; lea ecx,[...]; call [eax+0xc0]` (0xB8 in the second), then `neg al; sbb eax,eax; add eax,1`. So this is a non-virtual base at +0x5EC of a class with virtual bases, and vbtable entry 0xC selects the third virtual base. The layout `P : virtual A, B, C { char pad[0x5e8]; }; Y : P, X` gives the offset and the table read. The target has no null test on this, and every form keeps it. A reference downcast builds 38 bytes against 37. Ten forms score 0 to 8.1. The function has one caller, 0x001E4263.
+- Next: read the assembly of the built object to find the extra byte, and try a free function with a Y reference parameter.
+
+## F-0217 F-0101 lists 0x00124810 as matched in src/game/auto, and it had no definition and no row
+- Status: confirmed
+- Addresses: 0x00124810
+- Checked: ghidra-mcp disassembly, git show 9102aa0 and the match row, by the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: Commit 9102aa0 added only the declaration `UnkTargetBase::FUN_00124810()` to UnkTargetBase.h and a call from 0x000AF6F0. No source in src/game/auto defines it, and config/functions.csv had no row. The first definition and the first matched row (100.0) come from src/game/night4b9/124810.cpp. The original walks a list at +4 and calls slot 14 ([edx+0x38]) for each node, and reads the next pointer before the call. The new source declares its own Base_00124810 class and not the header class.
+- Revisit when: the header class gets a definition.
+
+## F-0218 0x001A3250 and 0x001B5440 match with sources that the reviewer failed
+- Status: open
+- Addresses: 0x001A3250, 0x001B5440
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: 0x001A3250 stores at [ecx+edx*2+0x2e4] and [ecx+edx*2+0x332]. The batch wrote `b[i - 0x25 + 0x25 + (0x332 - 0x2e4 - 0x4a) / 2] = v`, which is arithmetic that steers the compiler. The plain form `unsigned short a[0x27]; unsigned short b[8];` with `a[i] = v` and `b[i] = v` scores 100.0. 0x001B5440 reads a vbptr at [ecx+4], then [vbptr+0xc], then [a+4] and [+8], loads at base+0x20 and stores at base+0x30+[ptr+4]. The source is untyped char* arithmetic through int** casts. A class with virtual bases may match, as in F-0211, but no class form was compiled. The lead parked both functions as source shape and kept the sources.
+- Next: rewrite 0x001A3250 in the plain two-array form and claim it. Try a class with three virtual bases for 0x001B5440.
+
+## F-0219 0x0010F510, 0x0010F570, 0x00121BC0 and 0x00191090 keep their scores in more forms
+- Status: open
+- Addresses: 0x0010F510, 0x0010F570, 0x00121BC0, 0x00191090
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 9, 2026-12-01)
+- Evidence: The original of 0x0010F510 and 0x0010F570 does `and dword [eax],0xffff7fff` and `or dword [eax],0x80000000`. Bitfields, a union with a short pair, raw masks and `unsigned short*` stores give `and byte [eax+1],0x7f` and `or byte [eax+3],0x80`, and score 57.9. A volatile member scores 48.8. This is the family of F-0212. The original of 0x00121BC0 does `mov ecx,[eax+8]; add ecx,1; mov [eax+8],ecx`, and ten forms (`n++`, `n = n + 1`, `+=`, a temporary, a helper, an unsigned member) give `add dword [eax+8],1` and score 50.0. The original of 0x00191090 computes the element address with `lea edx,[edx+eax*4-4]` before a word store, and every form folds it and scores 21.1 (a pointer-arithmetic form 13.2).
+- Next: find the declaration that keeps the dword read-modify-write, or settle F-0123.
+
+## F-0220 Six tree finds match as lower or upper bound loops with the result branch first
+- Status: confirmed
+- Addresses: 0x001F3650, 0x001F3680, 0x00200440, 0x002012B0, 0x002012E0, 0x00205F40
+- Checked: test `bodecomp.match try` by the matcher, and the reviewer for 0x001F3650 (night 4 batch 10, 2026-12-01)
+- Evidence: The layout is `Node { pad; parent; left; right; key at +0x10 }` and `S { Node* head; }`. The loop `r = head; n = r->parent; while (n) { if (!(n->key < *k)) { r = n; n = n->left; } else n = n->right; }` gives the order of the original. With the right branch first, 0x001F3650 scores 76.3. The upper-bound variants use `if (*k < n->key) { r = n; n = n->left; } else n = n->right;`. 0x002012B0 has a signed int key. The reviewer did not compile the other forms for the five other functions.
+- Revisit when: a tree function with another layout does not match.
+
+## F-0221 Small compiler shapes of night 4 batch 10: return this, a vector wrapper and a short flag
+- Status: confirmed
+- Addresses: 0x0021CA70, 0x00030BF0, 0x0020DC30, 0x0020FE20, 0x001C2900, 0x000975C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 10, 2026-12-01)
+- Evidence: 0x0021CA70 starts with `mov eax,ecx`, and the void form scores 5.3 where `return *this;` scores 100.0 (0x00030BF0: 2.6 for the void form, not retested). 0x0020DC30 needs `Vec { first, last; size(); operator[] }` with `i >= 0 && (unsigned)i < v.size()`. `i < (int)v.size()` scores 97.4 and a raw `last - first` scores 15.8, because the original reloads [ecx+0x24] after the subtraction. 0x0020FE20 matches with a `count()` helper `data ? data[-1] : 0` and a separate get(i), not retested. For 0x001C2900, a plain `short v` with `v != -1; v |= 0x8000; v &= 0x7fff;` scores 100.0, and an `unsigned short` field gives `or ah,0x80` and scores 39.5. 0x000975C0 compares with the 14 bytes of "loadbar_ready" at 0x002E6B00 and matches at 100.0 with only an `extern "C" int strcmp` declaration. The matcher's `#pragma intrinsic(strcmp)` was not needed, and the lead removed it.
+- Revisit when: the flags change.
+
+## F-0222 0x000AFEB0 stays at 12.8 to 15.4 in about twenty forms
+- Status: open
+- Addresses: 0x000AFEB0
+- Checked: ghidra-mcp (no references) and test `bodecomp.match try` by the matcher (nine forms) and the reviewer (thirteen forms) (night 4 batch 10, 2026-12-01)
+- Evidence: The target is 39 bytes: push esi and edi, copy four ints through ESI and EDI, return this and `ret 4`. Direct member copy, `*this = o`, a temporary, inline helpers, a loop over `int a[4]` and nested structs build 31 or 35 bytes and score 0.0 to 12.8. `v = Make(o.v)` with an inline by-value Make builds 39 bytes and scores 15.4. That the target holds an inlined by-value temporary is a guess. No donor was checked.
+- Next: try variants of the by-value return that use ESI and EDI, find the caller's class, and check for a GameCube donor.
+
+## F-0223 Five copy loops match with local pointers, and an inline helper with by-value parameters also matches
+- Status: confirmed
+- Addresses: 0x001EBB10, 0x001EBE10, 0x001EBF70, 0x001EFDA0, 0x001F0130
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: The batch sources use `int *d = dest, *s = first; n = last - first; for (; n > 0; --n, ++d, ++s) *d = *s; return d;`. For 0x001EBB10, direct parameters score 17.4 (both increment orders) and a while loop scores 15.4. The matcher reported 59.0 for direct pointers, and the reviewer did not reproduce it. A helper `cp(first, last, d)` with `n = last - first` and `++first, ++d`, called as `return cp(first, last, dest)`, scores 100.0, and `e = cp(e, e, b)` scores 100.0 for 0x001F0130. In 0x001F0130 the loop count is `e - e`, so it is always 0 (disassembly at 0x001F0138). The order `++d, ++first` scores 94.9. The helper is the more plausible source, and the lead did not rewrite the sources.
+- Next: rewrite the five sources with the helper.
+
+## F-0224 0x00149B90 pops a 1-based free list and returns the old head
+- Status: confirmed
+- Addresses: 0x00149B90
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: `unsigned short h = head; if (h == 0) return 0; head = arr[h].next; return h;` scores 100.0, with 72-byte elements, the head at +0x1006 and the array at +0x1008. A void form scores 25.6 in the matcher's test and 30.8 in the reviewer's.
+- Revisit when: the class gets a real layout.
+
+## F-0225 0x001B6510 matches as a virtual-base upcast that VC71 evaluates twice
+- Status: confirmed
+- Addresses: 0x001B6510, 0x001FC930, 0x001B6500
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: `struct S : virtual A, virtual B, virtual C { int pad0; S* p; char pad[0x74-0x10]; virtual void* f(); }` with `return (C*)(p ? p : this);`, a scaffold constructor and `// generated: 0x001FC930` for the thunk scores 100.0 (ADR-0024). Naming the ternary in a local or a get() helper builds other code. The third virtual base is read at vbtable+0xc. 0x001B6500 is a second thunk into 0x001B6510 (`add ecx,0x1f4; jmp`) and was not claimed. This extends F-0211.
+- Revisit when: the classes get real layouts.
+
+## F-0226 0x0015AA20 stays at 7.7 to 15.4 in about eleven forms
+- Status: open
+- Addresses: 0x0015AA20, 0x000AFEB0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 11, 2026-12-01)
+- Evidence: The target is 39 bytes: push esi, `mov eax,ecx`, the source into edx, four dwords copied through edi and esi with the last through ecx and eax, and `ret 4`. Member-wise copy, operator=, pointer helpers, a Vec3 sub-struct, a placement-new copy constructor and three copy constructor forms build 31 to 35 bytes. By-value `Make(const V4&)` scores 15.4, `Make(V4)` scores 7.7, and pointer helpers score 12.8. This is the family of F-0222. That the target holds an inlined by-value temporary is a guess. No donor was checked.
+- Next: find the caller's class and check for a GameCube donor.
+
+## F-0227 0x0020DCB0 matches with the copy helper of F-0223
+- Status: confirmed
+- Addresses: 0x0020DCB0
+- Checked: ghidra-mcp disassembly (0x0020DCB0 to 0x0020DCD6) and test `bodecomp.match try` by the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: `inline int* cp(int* first, int* last, int* d) { int n = last - first; for (; n > 0; --n, ++first, ++d) *d = *first; return d; }` called as `return cp(first, last, dest)` scores 100.0. The matcher parked the function at 59.0 with a separate pointer, and its helper was unused. The lead replaced the source with the helper form and the match run gave 100.0.
+- Revisit when: never.
+
+## F-0228 0x0014C130 shares a unit with a tail function that Ghidra lacks
+- Status: open
+- Addresses: 0x0014C130, 0x0014C140
+- Checked: ghidra-mcp read_memory and disassemble_function by the matcher and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: The unit 0x0014C130 to 0x0014C160 has 40 target bytes. The function at 0x0014C130 is 16 bytes and ends in `c3`. The bytes at 0x0014C140 are `8b c1 33 c9 89 48 10 89 48 0c c6 00 01 c6 40 08 01 89 48 18 89 48 14 c3`, a 24-byte function that zeroes four members, sets two bytes to 1 and returns this. disassemble_function finds no function there, and a claim at 0x0014C140 gives "no target unit starts here". The source scores 40.0. The xrefs were not checked. This is the case of F-0203 and F-0207.
+- Next: create the function at 0x0014C140 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0229 0x00183930 is a by-value copy of the shape of F-0222 and F-0226
+- Status: open
+- Addresses: 0x00183930, 0x000AFEB0, 0x0015AA20
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six forms) and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: The target is 40 bytes: `lea eax,[ecx+0x78]`, a copy of four dwords through EDX, EDI and ESI with the last through ECX and EAX, and `ret 4`. An inline by-value `get()` builds 40 bytes and scores 15.0. A pointer helper, a direct copy and a local temporary score 2.5 to 12.5. The matcher marked the park `unclassified`, and the lead changed it to `source shape`.
+- Next: handle it together with F-0222 and F-0226.
+
+## F-0230 Store order, operand order and a returned this fix eight small functions of batch 12
+- Status: confirmed
+- Addresses: 0x00124B40, 0x00124B70, 0x00210470, 0x0006AD70, 0x00089070, 0x000EE5A0, 0x001F7D20
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 12, 2026-12-01)
+- Evidence: 0x00124B40 and 0x00124B70 return this, because a void return swaps EAX and EDX (85.0 for 0x00124B40). 0x00210470 needs the stores in the order a, c, b, d, e (a, b, c, d, e scores 89.7). 0x0006AD70 needs a local `D* d = p->d` and a break (34.1 without them). 0x00089070 needs `key == p->key` (`p->key == key` scores 97.5). 0x000EE5A0 has a compare chain of 8, 9, 10 and 11 that ends in `jmp [edx+8]`, and a range test `mode >= 8 && mode <= 11` scores 22.5. 0x001F7D20 copies words from 4-byte ints at offsets 0, 4, 8 and 0xC. 0x001AED40 and its thunk 0x001AED30 match as in F-0211 with a pad of 0x148, a scaffold constructor and 136 placeholder virtuals.
+- Revisit when: never.
+
+## F-0231 0x0021B500 matches with a char or an unsigned char field in a flag test
+- Status: confirmed
+- Addresses: 0x0021B500
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: `char f` with `if ((f & 0x80) && (f & 9))` scores 100.0. `unsigned char f` with the same four tests and no cast also scores 100.0. `signed char f < 0` scores 97.5, with `jge` where the original has `jns`. The matcher reported that only a plain char matches, which the reviewer disproved.
+- Revisit when: another function needs a rule on char signedness.
+
+## F-0232 Loop shapes of batch 13: a local destination pointer, the word count first and a virtual-base override
+- Status: confirmed
+- Addresses: 0x000DDC80, 0x00186830, 0x00186860, 0x00186890, 0x0008AD40, 0x001AF0C0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: 0x000DDC80 matches with `P8* p = d; for (; n > 0; --n, ++p) if (p) *p = *s;`, and the loop on d itself scores 80.5. The bitset loops compute `unsigned n = (nbits + 31) >> 5` before the pointers and score 100.0 for |=, &= and ^=. With the pointers first they score 73.2, and an indexed loop scores 2.0. The reviewer compiled the alternate forms for 0x00186830 only. 0x0008AD40 matches as `struct S : virtual B { char pad[0x148]; S(); virtual int slot(); }` with the body `W* w = v18(); return w ? w->m : -1;`, a scaffold constructor and `// generated: 0x001AF0C0` (ADR-0024). Ghidra shows three thunks into it (0x001AF0C0, 0x001B64B0, 0x001E3ED0), and only the first was claimed. This extends F-0211.
+- Revisit when: the classes get real layouts.
+
+## F-0233 0x0003B320 is code that Ghidra does not list as a function
+- Status: open
+- Addresses: 0x0003B310, 0x0003B320
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: The bytes at 0x0003B320 are `mov eax,ecx; mov cl,[esp+4]; mov dword [eax+4],0; mov dword [eax],0; mov [eax+8],cl; ret 4`. get_functions finds no function there, and get_xrefs_to returns none. It follows 0x0003B310, which sets two members to 0 and returns this, and scores 39.0 because the unit holds both functions. This is the case of F-0203, F-0207 and F-0228.
+- Next: create the function at 0x0003B320 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0234 0x001134F0 and 0x00113520 stay at 46.5 in twelve loop forms, and 0x002104E0 and 0x000983F0 need a register convention
+- Status: open
+- Addresses: 0x001134F0, 0x00113520, 0x002104E0, 0x000983F0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 13, 2026-12-01)
+- Evidence: The original loop of 0x001134F0 is `inc eax; add ecx,4; cmp eax,0x100; jl` with `add ecx,4` once before it, and VC71 emits `add eax,1`. An unsigned counter, while, do-while with `++i`, `i++`, pointer plus counter (34.9), `*p++` (23.4), an end-pointer loop (4.9) and a downward loop (22.0) score at most 46.5, with the first difference at +0x13. 0x002104E0 takes its argument in EAX (F-0121), and a __fastcall form scores 2.4. 0x000983F0 has `mov eax,0x51eb851f; imul [esp+0xc]` with the first argument in ECX and the three stack arguments popped by the caller. A __fastcall form scores 0.0 and a member with `...` scores 4.3. Neither has references in Ghidra. All four are parked as unclassified.
+- Next: try a counter that is separate from the loop bound for the first pair.
+
+## F-0235 Plainer forms also match the copy loops, the float members and the casts of batch 14
+- Status: confirmed
+- Addresses: 0x001D83C0, 0x001DE220, 0x002118A0, 0x000E2230, 0x001C1F70
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 14, 2026-12-01)
+- Evidence: The three 8-byte copy loops return the advanced destination, and a void form scores 80.5. The F-0223 helper `cp(d, n, s)` and a plain `*d = *s;` struct assignment also score 100.0, and the batch sources use hand-written field copies. 0x000E2230 matches with `struct F { float v; }` and whole-struct assignment, and also with a `union { float f; int i; }` member. Plain float members use movss and score 45.2, and int members with a punned store score 7.1. 0x001C1F70 matches with an `int x` parameter or an `unsigned char* y` parameter and no pointer-to-int cast, and the batch source keeps the casts.
+- Next: rewrite the sources in the plainer forms.
+
+## F-0236 Four more shapes of batch 14: an array helper, a merged index, a dot product and a stack push
+- Status: confirmed
+- Addresses: 0x001F8370, 0x00124D00, 0x00050450, 0x00120E40, 0x000F8010
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 14, 2026-12-01)
+- Evidence: 0x001F8370 matches with a helper struct that has an inline `size()` reading data[-1] and an `operator[]` returning int&, and inline ternaries score 43.9 to 65.9, because VC71 merges the two loads of data. 0x00124D00 matches with `int k = j; if (a->flag[i]) k = (j == 0); return b->t[i][k];`, and a branch on the flag scores 17.0 and `if (flag[i]) j = (j==0)` scores 7.5 with a duplicated tail. 0x00050450 matches as `x*x + y*y + z*z + w*w` in a thiscall method on a 16-byte float struct. The two parks 0x000F8010 (85.7, three dwords plus a 16-dword rep movsd) and 0x00120E40 (64.3, the target reloads count after rep movsd and builds 42 bytes against 36) stay unchanged in about seven forms each, and belong to the family of F-0222, F-0226 and F-0229. 0x00120E40 has seven call references from 0x001130D0, 0x0011C180 and 0x00112F90.
+- Next: name the classes and check for a GameCube donor.
+
+## F-0237 0x0021CA10 is a second unit function that Ghidra lacks
+- Status: open
+- Addresses: 0x0021CA00, 0x0021CA10
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: The bytes at 0x0021CA10 are `mov dl,[esp+8]; mov eax,ecx; mov cl,[esp+4]; mov [eax],cl; mov cl,0x7f; mov [eax+1],dl; mov [eax+3],cl; mov [eax+2],cl; ret 8`. Ghidra has no function and no reference there. The source of 0x0021CA00 matches its own 16 bytes, and the score of 38.1 comes from the 42-byte unit. A definition at 0x0021CA10 is not compiled, because no unit starts there. A likely source is `a = x; b = y; d = 0x7f; c = 0x7f; return this;` with two char arguments, and it was not compiled against the target. This is the case of F-0203, F-0207, F-0228 and F-0233.
+- Next: create the function at 0x0021CA10 (tools/create-functions.sh, server stopped), then rematch both.
+
+## F-0238 0x001B01B0 matches in three loop forms, and 0x001ABAD0 and 0x00187120 need one form each
+- Status: confirmed
+- Addresses: 0x001B01B0, 0x001ABAD0, 0x00187120, 0x001FD450, 0x00219340
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: 0x001B01B0 scores 100.0 as `for (; !(v & 1); v >>= 1, m >>= 1) { if (!m) break; ++n; }`, as `while (!(v & 1)) { if (!m) break; ++n; v >>= 1; m >>= 1; }` and as `for (; !(v & 1) && m; v >>= 1, m >>= 1) ++n;`. The matcher reported 14 to 26 for the while and the plain for forms, which the reviewer disproved. 0x001ABAD0 is `struct S : virtual D, virtual V { char pad[0xe8]; Item* items; virtual void s0(); }` with the body `Item* it = items; V& v = *this; v.v152(it[i].s);`, with slot 152 at 0x260 and a stride of 0x24. The undefined `virtual s0()` is a layout device, as in F-0211. `v152(items[i].s)` scores 6.8, `V& v = *this` with `items[i].s` scores 1.9, and without `virtual void s0();` it scores 4.8. 0x00187120 needs an inline `BitVec::test(unsigned)` called as `vec->test(idx)`, and the test written in the body scores 20.8. 0x001FD450 matches with `b = (sz == -1) ? 0 : sz` or an if/else, and the order of the members d at 0x24 before c at 0x30 is the constraint. For 0x00219340, `int d = p ? p->d : 0; if (!d) return -1;` scores 100.0, and `p && p->d` and `!p || !p->d` score 40.5.
+- Revisit when: the classes get real layouts.
+
+## F-0239 0x00036AC0 and 0x001A6470 stay open in about thirty forms
+- Status: open
+- Addresses: 0x00036AC0, 0x001A6470
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 15, 2026-12-02)
+- Evidence: The original of 0x00036AC0 has `shr eax,2; and al,1; jz`, then `mov ecx,[ecx+0xe4]; mov eax,[ecx]; jmp [eax+8]`. Every form with the shift in a bool helper scores 93.0 with the first difference at +0x19 (ten spellings of the helper, and an unsigned char helper). A direct test, a bitfield, and int, unsigned or if/return helpers score 46.5 or lower. For 0x001A6470 the kept form scores 70.5, and `return o->v9() ? true : false;` or `(bool)o->v9()` scores 81.4. The first difference is at +0x8 in all forms: the original jumps from the null test into a shared second test, and VC71 threads the jump. The batch source keeps the 70.5 form.
+- Next: keep the 81.4 form for 0x001A6470, and find which source keeps the shared test.
+
+## F-0240 0x001E77F0 and 0x001E7820 take this in ESI and stay at 10.9 or lower in four forms
+- Status: open
+- Addresses: 0x001E77F0, 0x001E7820
+- Checked: ghidra-mcp disassembly and get_xrefs_to, and test `bodecomp.match try` by the matcher (one form) and the reviewer (three forms) (night 4 batch 15, 2026-12-02)
+- Evidence: Both are identical 42-byte functions with no prologue. They keep this in ESI, read the vbtable at [esi+4], and call slot 4 of one virtual base and slot 44 of another with 0x42. Neither has references in Ghidra. Calling v4(0x42) and w44(0x42) on the class scores 10.9, a __fastcall free function taking S* scores 10.9, a __cdecl free function scores 0.0, and the kept form scores 6.1. The lead changed the blocker class to register tie.
+- Next: look for a caller that passes this in ESI.
+
+## F-0241 0x001F7B10 reaches 65.1 with a by-value Make, and 0x001A6CC0 stays at 34.9 or lower in about eleven more forms
+- Status: open
+- Addresses: 0x001F7B10, 0x001A6CC0, 0x0015AB30
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: 0x001F7B10 widens four shorts to ints with the pairs swapped and returns the out pointer, and the target keeps a copy of the out pointer in ebx. An inline `VI Mk(const VS*)` or `VI Mk(short,short,short,short)` with `*dst = Mk(...); return dst;` builds 43 bytes, the target size, and scores 65.1 with the first difference at +0x6. The batch's parked form scores 30.2, and direct stores 11.6. In 0x001A6CC0 the target puts `xor al,al; ret 4` right after the first jl and ends with `setg al`. Eleven forms (an && chain with bool and char, swapped operands, `!(... || ...)`, nested ifs) score 4.3 to 34.9 with the failure block at the end, and the parked early-return form scores 48.8. 0x0015AB30 belongs to the family of F-0222, F-0226 and F-0229, and was tried in three forms (11.6).
+- Next: use the 65.1 form for 0x001F7B10, and try a char return with inline Rect helpers for 0x001A6CC0.
+
+## F-0242 0x00189890 takes its arguments in EDX and EDI and joins F-0121
+- Status: open
+- Addresses: 0x00189890, 0x001E77F0
+- Checked: ghidra-mcp disassemble_function and get_xrefs_to by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: The function has 19 instructions. It reads EDX as a list head, writes the count through [EDI] and returns the total in EAX, with a plain ret and no stack arguments. It saves only ESI. Ghidra has no reference to it. A __fastcall source builds the same loop with the out pointer at [esp+8] and `ret 4`, and scores 64.4. That cause is a guess (a build with custom register conventions). This is the case of F-0121 and F-0234.
+- Next: find a caller before more source forms.
+
+## F-0243 Batch 16 forms hold: an inline bit test, a returned this and a virtual-base member
+- Status: confirmed
+- Addresses: 0x000A30A0, 0x00137BB0, 0x0016A620, 0x0016A650, 0x001E4110, 0x001E4100
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 16, 2026-12-02)
+- Evidence: For 0x000A30A0, `(info->flags >> 3) & 1` or `flags & 8` in the loop scores 27.9, and an inline `test(int i)` with `(flags >> i) & 1` or `(flags & (1 << i)) != 0` scores 100.0. The three ASCII case loops start with `mov eax,ecx` and must return this, because the void form scores 2.3. A range test `c - 'a' <= 25u` scores 38.6. 0x001E4110 matches as `S : virtual B, virtual V { char pad[0x5e4]; ... }` with 96 placeholder virtuals, then `Z* v96(int)`, a scaffold constructor and `return v96(0)->w != 0;`, and the thunk 0x001E4100 is claimed by a generated line (ADR-0024). A pad of 0x5e0 gives -0x5e8 and 0x5e4 gives -0x5ec. This extends F-0211.
+- Revisit when: the class gets a real layout.
+
+## F-0244 0x001EF9B0 matches with const methods, so non-const methods are not required
+- Status: confirmed
+- Addresses: 0x001EF9B0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: `struct Vec { T** data; int size() const {...}; T* const& operator[](int) const; }` scores 100.0, and the batch source with non-const methods also scores 100.0. The matcher reported that a const size() with a separate get(i) scores 47.7, so only that mix of forms differs. The original reloads [ecx] after the count.
+- Revisit when: a function needs a different byte layout for const and non-const methods.
+
+## F-0245 Batch 17 shapes: vector returns, a bool helper, a divide by 72 and a direct copy loop
+- Status: confirmed
+- Addresses: 0x00013DA0, 0x00197CF0, 0x00197D20, 0x0020CB90, 0x00149C20, 0x00211870, 0x001DAF30, 0x001E3F00, 0x0018EAC0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: A struct with a three-float constructor and `return V3(-x, -y, -z);` scores 100.0 for 0x00013DA0, and a named local r or a brace-init local builds a stack temporary and scores 0.0 (74 bytes against 48). 0x00197CF0 calls V3(a, b, c) with signed char members, which gives cvtsi2ss, and 0x00197D20 passes (b, a, c). 0x0020CB90 matches with a `static inline bool h(int)` called as `return h(k);`, the direct || chain scores 58.1 and a char helper 95.3. 0x00149C20 divides by 72 (0x38E38E39 with `sar edx,4`) with an 18-int element, and without the `(unsigned short)` cast it scores 72.7. 0x00211870 matches as `for (; first != last; ++first, ++dest) if (dest) *dest = *first; return dest;` on the parameters. The F-0223 helper scores 14.0 and the local-pointer loop scores 31.9 for this element size. 0x001DAF30 matches as `struct S : virtual B { Obj* o; char pad[0x158]; S(); virtual int f(short, int, int); }` with a scaffold constructor and a generated line for the thunk 0x001E3F00 (ADR-0024). The pad is a guess, a pad of 0x154 or 0x15c scores 97.7, and a raw cast scores 95.5. 0x0018EAC0 calls slots 19, 67 and 153. The six tree finds 0x001F36F0, 0x001F3720, 0x001F3790, 0x001F37C0, 0x001F39B0 and 0x001F39E0 return a one-pointer iterator by value, in the loops of F-0220.
+- Revisit when: the classes get real layouts.
+
+## F-0246 0x00113060 shifts down a 32-int array and stays at 26.0 in nine forms
+- Status: open
+- Addresses: 0x00113060
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 17, 2026-12-02)
+- Evidence: The original (0x00113060 to 0x00113089) has `mov edx,[ecx+0x80]; dec edx; cmp eax,edx`, an `inc eax` loop and `dec dword [ecx+0x80]` at the end. VC71 builds sub, add and `add [ecx+0x80],-1`. For, while, do-while, pointer, local and `n -= 1` forms score 26.0 at best with the first difference at +0xA, and `while (i+1<n)` scores 6.1. That the flags differ is a guess (F-0123, F-0128), and no build at other flags was made.
+- Next: settle F-0123 with a build at other flags.
+
+## F-0247 Nine tree searches match as lower or upper bound loops that return an iterator struct by value
+- Status: confirmed
+- Addresses: 0x001F3B60, 0x001F3B90, 0x00201310, 0x00201710, 0x00201740, 0x00201820, 0x00201850, 0x00205FE0, 0x00206070
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 18, 2026-12-02)
+- Evidence: Each function loads its head from [ecx] or [ecx+0x38], walks the root at head+4 and ends with `mov eax,[esp+4]; mov [eax],ecx; ret 8`. The source is `Iter f(key) { Node* r = head; Node* p = r->parent; while (p) { if (cond) { r = p; p = p->left; } else p = p->right; } Iter i = { r }; return i; }` with `struct Iter { Node* p; }`. The condition is `!(node->key < k)` for lower bound and `k < node->key` for upper bound, with the signedness of the key set per function. The key is passed by value in 0x001F3B60 and 0x001F3B90 and by pointer in the others. A form `void f(Node** out, unsigned k)` builds 53 bytes against 48 and scores 81.1. This extends F-0220.
+- Revisit when: a tree search with another node layout does not match.
+
+## F-0248 Statement order and a by-value struct fix four small functions of batch 18
+- Status: confirmed
+- Addresses: 0x0004A160, 0x000A2E90, 0x001F7E80, 0x0004A950
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 18, 2026-12-02)
+- Evidence: 0x0004A160 matches with `buf[pos] & 0xf; hi = true; pos++;` in that order, and `buf[pos++] & 0xf` scores 84.4 with the first difference at +0x25. 0x000A2E90 needs a separate `int r = 0` and a per-iteration `int v = p->val`, and the form without v scores 17.8 in the matcher's test and 24.4 in the reviewer's. 0x001F7E80 matches `bool f(Pt pt, const Rect* r)` with `struct Pt { short x, y; }` by value and the tests in the order y, then x. Separate short arguments score 0.0 and an unsigned argument with shifts scores 13.6. 0x0004A950 has a member object `B b` at +4 with four virtuals and the body `b.s1(-1); if (--cnt == 0) x = 0; b.s3();`. The reviewer did not recompile other forms for it.
+- Revisit when: the compiler flags change.
+
+## F-0249 A pointer-to-int cast on a free-list link and a float type pun are not needed
+- Status: confirmed
+- Addresses: 0x00147880, 0x00169460, 0x000E2260
+- Checked: test `bodecomp.match try` by the reviewer, and the match run after the lead rewrote the sources (night 4 batch 19, 2026-12-02)
+- Evidence: The matcher wrote `*n = (int)head;` over an int pointer list for 0x00147880 and 0x00169460, and `r->b = *(int*)&f;` for 0x000E2260. The sources with `struct Nd { Nd* next; };` and `n->next = head; head = n;`, and with `float b;` and `r->b = f;`, also score 100.0, and the lead replaced the sources (one repair after the reviewer's S1 fail). 0x00169460 needs 8 bytes of pad before the sub-object at 0x74. 0x00146A20 and 0x001796C0 need next at 0x10 with no pad before it.
+- Revisit when: never.
+
+## F-0250 Helpers decide the build of the deque step back, the flag walk and the sum loop
+- Status: confirmed
+- Addresses: 0x000F5530, 0x000F5560, 0x000F5600, 0x000F5630, 0x00124650, 0x00147810, 0x000E2260
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 19, 2026-12-02)
+- Evidence: The four deque functions match with `It { cur, first, last, node }`, `set_node(n) { node = n; first = *n; last = first + 0x20; }` and `dec() { if (cur == first) { set_node(node - 1); cur = last; } --cur; return *this; }`, called as `It t = it; t.dec(); return t.cur;`. Inline code scores 4.4 in the reviewer's test and 20 to 65 in the matcher's. 0x00124650 matches with an inline `bool F()` flag test, and the inline `fl & 2` scores 44.4. 0x00147810 matches as `int __stdcall f(int* p, int n)` with `int c = n/4; int s = 0; for (; c > 0; c--, p++) s += *p;`. The `i < n/4` loop scores 27.1, `n>>2` scores 8.9 and an unsigned form 6.7. 0x000E2260 needs the stores into the sub-object in the order a, b, then the flag OR, and other orders score 31 to 42.
+- Revisit when: the compiler flags change.
+
+## F-0251 The isType(N, bool b) family stays below 41 with the donor form, and 0x00148770 stays at 26.7
+- Status: open
+- Addresses: 0x0010A640, 0x0010D2B0, 0x0010D2E0, 0x00148770
+- Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue, compiled at -O0 by the GameCube compiler) and test `bodecomp.match try` by the matcher (about 20 forms) and the reviewer (about 14 forms) (night 4 batch 19, 2026-12-02)
+- Evidence: The target of isType checks `(header & 0x7fff) == N && (b || !isUndefined())`. It keeps `mov cl,[esp+4]; test cl,cl`, then `shr eax,15; not al; test al,1`, and returns `mov eax,1` or `xor eax,eax` in 45 bytes. The donor form (int getVtblIndex(), int getIsDefined(), int isUndefined()) with a `b` clause and an int return scores 35.6, and a bool return scores 40.0. Bitfields, a local copy of b, a char argument and an if chain score 4.4 to 40.0, and the best builds 44 bytes. 0x00148770 (if (idx) idx = tbl[idx].nx, a 56-byte element) builds 42 bytes against 45 in about 21 forms, all at 26.7, because the target keeps idx*7 in ESI with `lea esi,[edx*8]; sub esi,edx`.
+- Next: try a non-inlined helper call or another member layout for isType, and a form that forces idx*7 into a saved register.
+
+## F-0252 0x00070F00 is a unit with a second function at 0x00070F20 that Ghidra lacks
+- Status: open
+- Addresses: 0x00070F00, 0x00070F20
+- Checked: ghidra-mcp read_memory, get_functions and get_xrefs_to by the matcher and the reviewer (night 4 batch 20, 2026-12-02)
+- Evidence: 0x00070F00 is 32 bytes. It tests [ecx+0x98], calls slot 5 with 1 pushed (the scalar deleting destructor) and sets the pointer to 0. It is followed by `mov eax,[esp+4]; mov eax,[ecx+eax*4+0x9c]; ret 4` at 0x00070F20. get_functions finds no function there, and get_xrefs_to gives one data reference from 0x002E4B7C. 32 of 46 bytes is 69.6. A definition of the second function in the same source is not compared, because no unit starts there. This is the case of F-0203, F-0207, F-0233 and F-0237. A likely source is `int S::f(int i) { return arr[i]; }` with arr at +0x9C.
+- Next: create the function at 0x00070F20 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0253 Plainer forms match four functions of batch 20, and the claims of three others hold
+- Status: confirmed
+- Addresses: 0x001A68F0, 0x001B82C0, 0x00148810, 0x0016E860, 0x001C09C0, 0x000A2F50, 0x0016A900, 0x0019B570
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 20, 2026-12-02)
+- Evidence: 0x001A68F0 reads the count at ((int*)p)[-1] and matches with a struct that has an inline `size()`, and sequential if forms score 17.4 and 57.8. 0x001B82C0 takes three stack arguments (ret 0xc) and uses two. A `#pragma pack(1)` input struct and a typed output struct with `dst->h = src->d; dst->g = src->e;` match at 100.0, and the other store order scores 91.1. The batch source uses raw casts and also matches. 0x00148810 matches with `return e ? (unsigned short)(e - base) : 0;`, and without the cast it scores 73.9. 0x0016E860 matches with `a = *(*pp)++;` and so on. 0x001C09C0 matches as `if (f4) return 0; return -1;` and `f4 == 0 ? -1 : 0`, and `(f4 != 0) - 1` scores 71.1. 0x000A2F50 needs the found flag before r, and the plain `for (n = head; n; n = n->next) if (n->d->key == k) return n->d;` scores 10.9. 0x0016A900 matches only as `for (char* p = s; *p; ++p, ++i)`, and while forms score 23.9. 0x0019B570 sums the 256 bucket chains, and a nested loop with `total++` in the inner loop scores 35.6.
+- Next: rewrite 0x001A68F0, 0x001B82C0 and 0x0016E860 in the plainer forms.
+
+## F-0254 0x000F8FA0 returns dst and stays at 87.0 in sixteen forms
+- Status: open
+- Addresses: 0x000F8FA0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six forms) and the reviewer (ten forms) (night 4 batch 20, 2026-12-02)
+- Evidence: The target has 19 instructions and 46 bytes, copies three ints and 16 dwords with `push esi; push edi` between the copies, and leaves dst in EAX on both paths, with a plain ret. Returning dst scores 87.0, the same as void. A placement-new copy constructor scores 79.6, operator= scores 87.0 with the first difference at +0xE, whole-struct assignment 0.0, and __fastcall and loop forms 2.1. This is the family of F-0222, F-0226 and F-0229. That the source returns dst is a guess. The donor repo had no matching class.
+- Next: handle it with that family.
+
+## F-0255 0x001554B0 is blocked by a tail function that Ghidra lacks, and its vtable has users
+- Status: open
+- Addresses: 0x001554B0, 0x001554C0, 0x002EDD10, 0x00155190, 0x001551A0
+- Checked: ghidra-mcp read_memory and get_xrefs_to, and test `bodecomp.match try` on scratch files, by the matcher and the reviewer (night 4 batch 21, 2026-12-02)
+- Evidence: 0x001554B0 is 16 bytes: `mov eax,[ecx]; mov edx,[esp+4]; mov eax,[eax+edx*4+4]; add eax,[ecx+4]; ret 4`. 0x001554C0 follows with 31 bytes: it stores 0x002EDD10, tests bit 1, calls delete and returns with `ret 4`, the scalar deleting destructor. Ghidra has no function there, and get_xrefs_to gives one data reference, from 0x002EDD10. The vtable at 0x002EDD10 has slot 0 = 0x001554C0 and slots 1 to 6 = 0x0021F734 (__purecall). The unit of 0x001554B0 is 47 bytes and the source builds 16, so the score is 34.0. The class of 0x001554B0 has no vptr (p at +0, off at +4), and putting it in the abstract class moves both members and scores 2.1. The matcher said no matched function refers to the vtable, and the reviewer found that the constructor 0x00155190 and the destructor 0x001551A0 are matched in src/game/trivial/0015.cpp and write 0x002EDD10, but their classes there have no pure virtuals. In a scratch file with an abstract class (virtual destructor, six pure virtuals), empty constructor and destructor with address comments and a `generated: 0x001554C0` line, 0x00155190, 0x001551A0 and 0x001554C0 all score 100.0, and only the 47-byte unit blocks 0x001554B0. This is the case of F-0203, F-0207, F-0233 and F-0237. The lead changed the park class from source shape to unclassified.
+- Next: create the function at 0x001554C0 (tools/create-functions.sh, server stopped), then move 0x00155190 and 0x001551A0 out of trivial/0015.cpp into the same source as the abstract class and rematch all four.
+
+## F-0256 Batch 21 shapes: a direct copy loop, a rep stosd fill and two virtual-base overrides
+- Status: confirmed
+- Addresses: 0x001EB260, 0x001EFC20, 0x0020D910, 0x00187170, 0x001A78C0, 0x001AEF50, 0x001AE360, 0x001AEF40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 21, 2026-12-02)
+- Evidence: The three copy functions match with the loop written as the body, `int n = last - first; for (; n > 0; --n, ++first, ++dest) *dest = *first; return dest;`. The cp() helper wrapper of F-0223 builds 39 bytes against 46 and scores 17.4 here, and a `first != last` loop scores 10.9. 0x00187170 matches with `unsigned n = (nbits + 31) >> 5; if (v) { while (n--) *p++ = 0xffffffff; } else { while (n--) *p++ = 0; }`, which gives `or eax,-1; rep stosd`. An int nbits gives sar and scores 97.9, an index loop scores 2.0 and 4.0, and the end-pointer loop scores 4.4. The memset claim of 1.6 was not retested. 0x001A78C0 and 0x001AEF50 match as `struct S : virtual B, virtual V` with scaffold constructors, `pad[0x148]` and generated lines for the thunks 0x001AE360 and 0x001AEF40 (ADR-0024). 0x001A78C0 needs an own virtual (without it 97.8) and the body `if (p == (V*)this) return true; return false;`, and `return p == (V*)this;` scores 16.7. The other thunks (0x001B63A0, 0x001E3DD0, 0x001E37B0) were not claimed.
+- Revisit when: the classes get real layouts.
+
+## F-0257 Three parks of batch 22 match in the forms the reviewer found
+- Status: confirmed
+- Addresses: 0x0004A190, 0x0004D290, 0x001C0AE0
+- Checked: test `bodecomp.match try` by the reviewer, and the match run after the lead rewrote the sources (night 4 batch 22, 2026-12-02)
+- Evidence: 0x0004A190 matches with `unsigned char r; if (flag) { r = buf[pos++]; } else { r = buf[pos++] << 4; r += buf[pos] >> 4; } return r;`, and the matcher's early-return and temporary forms scored 36.5 to 41.7. 0x0004D290 matches when the four floats go through a local `struct V4 { float x, y, z, w; }` and then to o[0..3], under /arch:SSE. Direct stores score 8.2, a struct-returning helper 5.8, a by-value helper 12.2 and a local float form 38.8. 0x001C0AE0 matches with `struct Arr { int* d; int size() const { return d ? d[-1] : 0; } int at(int i) const { return d[i - 1]; } }` and `if (a && i >= 1 && i <= a->size()) return a->at(i);`. A free `len()` function and an operator[] also match, a data()[i-1] form scores 21.3 and a local n scores 53.2. The lead replaced the three sources and the match run gave 100.0 for all three (one repair after the reviewer's S2 fail).
+- Revisit when: never.
+
+## F-0258 Batch 22 shapes: a virtual-base member, a list clear, a fill loop and a bit test
+- Status: confirmed
+- Addresses: 0x001A9F00, 0x001AF360, 0x001C4810, 0x001C4A20, 0x00211840, 0x000DFC80
+- Checked: test `bodecomp.match` and `bodecomp.match try` by the matcher and the reviewer (night 4 batch 22, 2026-12-02)
+- Evidence: 0x001A9F00 reads at this-0x112 and this-0xfa with the vbptr at this-0x150 and calls slot 0x260. `struct S : virtual B, virtual V` with `char pad0[0x3a]; short s3e; char pad1[0x16]; short s56; char pad2[0x148-0x54];`, V declaring v0 to v151 and `virtual int v152(short)`, the body `if (s3e == 0) return v152(s56); return 0;`, a scaffold constructor and `// generated: 0x001AF360` score 100.0 (ADR-0024). A first pad of 0x3e scores 95.8. The thunks 0x001B60E0 and 0x001E3B10 also jump here and were not claimed. The list clear needs `N* cur = p; p = p->next; delete cur;`, and both nx forms score 36.2 and `delete p; p = p->next;` scores 29.8. The fill loop 0x00211840 matches with `T* p = d; for (unsigned i = n; i > 0; --i, ++p) if (p) *p = *s; return p;` and also with the up-counting `for (unsigned i = 0; i < n; ++i, ++p)`, the plain `for (; n > 0; --n, ++d)` scores 58.5 and `while (n--)` 97.9. For 0x000DFC80 the inline expressions `(fl >> 2) & 1`, `fl & 4` and `(fl & 4) != 0` in the if score 18.8, and an inline `bool bit() const` that holds any of those builds `shr ecx,2; test cl,1` and scores 100.0.
+- Revisit when: the classes get real layouts.
+
+## F-0259 0x001B01E0 stays parked after about twenty forms
+- Status: open
+- Addresses: 0x001B01E0
+- Checked: test `bodecomp.match try` by the matcher (six forms) and the reviewer (thirteen forms) (night 4 batch 22, 2026-12-02)
+- Evidence: The target is `mov eax,ecx; push esi; push edi; ... lea esi,[eax+8]` with `shl edx,cl; test eax,edx` and `jc` on an unsigned counter. Unsigned and int loop variables, a pointer walk, `return this` (2.0), `(1u<<i)` (8.0), an inline fill helper, a do loop and `(mask>>i)&1` (31.2, 48 bytes, the target size) all fail. No donor is known.
+- Next: try the loop inlined from a caller that passes s, or another type for the counter and the mask.
+
+## F-0260 Double-typed extern C sin, cos, sqrt and exp build the inline x87 forms (cited by F-0161)
+- Status: confirmed
+- Addresses: 0x000C1EA0, 0x0012EC50, 0x0011E4B0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: 0x000C1EA0 scores 100.0 with `extern "C" double cos(double); extern "C" double sqrt(double);` and `*out = (float)sqrt(b * b + c * c - 2.0f * b * c * (float)cos(a));`. Without the float cast on cos(a) it scores 67.3, and a float d temporary also matches. The parked source used cosf and sqrtf, which compile to calls and never gave FCOS and FSQRT. The reviewer also compiled 0x0012EC50 (`extern "C" double sin(double); extern "C" double cos(double);` with `*s = (float)sin(x); *c = (float)cos(x);` and __cdecl) and 0x0011E4B0 (`extern "C" double exp(double); float __cdecl f(float x) { return (float)exp(x); }`) to 100.0. The lead rewrote only 0x000C1EA0. The sources of 0x0012EC50 (src/game/auto/0012EC50.cpp) and 0x0011E4B0 are parked and were not changed in this run. The float externs sinf, cosf, expf and sqrtf score 2.9 or 0. The note of the reviewer says that F-0161 asked to check the SDK math headers, and this answers it.
+- Next: rewrite the sources of 0x0012EC50 and 0x0011E4B0 in these forms, and search the parked functions for sinf, cosf, expf, sqrtf and powf.
+
+## F-0261 0x001549A0 stays at 69.4 in fifteen forms
+- Status: open
+- Addresses: 0x001549A0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: The target is 49 bytes: `push esi; mov esi,[esp+8]; xor edx,edx; mov eax,esi; div [ecx+0xc]; mov eax,[ecx+8]; mov edx,[eax+edx*4]`, then a chain walk that compares [edx+0x10] ... with the key. The miss path is `mov eax,[esp+8]; pop esi; ret 4` and the hit path is `mov eax,[edx+0x10]; pop esi; ret 4`. A while loop, an if/else result variable, an inline find with a node return or an out pointer, a hash helper, a K struct by value, a const unsigned& copy and a signed key all build 47 bytes with the first difference at +0x1A, where the build merges the two returns. No donor was checked.
+- Next: find a form that reads the key from the argument again on the miss path.
+
+## F-0262 Batch 23 shapes: a reverse copy loop, a reversed compare and a store order
+- Status: confirmed
+- Addresses: 0x00152B20, 0x0017DE50, 0x001B6830, 0x001865A0, 0x000A2E50, 0x001A92C0, 0x001AE270
+- Checked: test `bodecomp.match try` by the reviewer (night 4 batch 23, 2026-12-02)
+- Evidence: 0x00152B20 and 0x0017DE50 are the same backward copy loop, and `while (n--) dst[n] = src[n]` scores 12.2. 0x001B6830 needs `b == o.b && a == o.a`, and the a-first form scores 6.1. 0x001865A0 needs b stored before r, and the simpler store order and cast forms score 20.4. 0x000A2E50 uses a found flag with a do/while, and the simpler forms score 8.2 and 18.4. 0x001A92C0 has one scaffold constructor and a generated line for its thunk 0x001AE270 (ADR-0024). The matcher gave no report in this batch (it stopped at its turn limit), so these claims are the reviewer's own tests.
+- Revisit when: the compiler flags change.
+
+## F-0263 Two units of batch 24 end in code that Ghidra has no function for
+- Status: open
+- Addresses: 0x0020DCE0, 0x0020DD10, 0x00011A80, 0x00011AB0
+- Checked: ghidra-mcp read_memory, disassemble_function and get_xrefs_to by the matcher and the reviewer (night 4 batch 24, 2026-12-02)
+- Evidence: 0x0020DD10 is a lone `c3` after the 48-byte function at 0x0020DCE0, and 0x0020DD0F is reached only by the jump at 0x0020DCF3. An inline helper `cb(first, last, dest)` called from the function builds the 48 bytes exactly, and plain loop forms score 25.5. 48 of 49 bytes is 98.0. 0x00011AB0 is `8b c1 c3` after the exact four-float setter at 0x00011A80, and 48 of 51 bytes scores 94.1. Both addresses give "Function not found" and have no references. This is the case of F-0078 and F-0252. The matcher marked both parks unclassified, and the lead did not change that class.
+- Next: create the functions at 0x0020DD10 and 0x00011AB0 (tools/create-functions.sh, server stopped), regenerate the units and rematch.
+
+## F-0264 Loop forms of batch 24: a count-down with a decrement, a do while and a hoisted while
+- Status: confirmed
+- Addresses: 0x000112D0, 0x001E8A20, 0x001F7F80, 0x002137C0, 0x00050BC0
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 24, 2026-12-02)
+- Evidence: 0x000112D0 scores 100.0 as `count--; for (; count >= 0; count--)`, as `for (count--; count >= 0; count--)` and as `while (--count >= 0)`. `for (int i = count - 1; i >= 0; i--)` scores 96.0 and emits add eax,-1 where the target has sub eax,1, and `for (i = 0; i < count; i++)` scores 24.0. 0x001E8A20 matches only as `do { ... i++; } while (i < 2)`, and the for and while forms score 2.3 with 86 bytes against 64. 0x001F7F80 matches as `while (i < n)` that hoists x->items and x->n, and for forms score 29.1 and 55.1. 0x002137C0 matches as `for (i = h*w - 1; i >= 0; --i)` and as `while (--n >= 0)`, and `for (i < n)` and `for (i > 0; i--)` score 26.5. 0x00050BC0 matches only with the store `cur = v;` twice, before and after the clamp, and the form without the first store scores 20.0, so the target has both stores. 0x001DBAA0 and 0x001DBAE0 are fill(first, last, const E* v) on two structs, and not copies.
+- Revisit when: the compiler flags change.
+
+## F-0265 0x0010A5C0 is in the AptValue donor family and stays at 38.0 to 50.0, and 0x00210510 stays at 6.1
+- Status: open
+- Addresses: 0x0010A5C0, 0x0010A640, 0x00210510
+- Checked: ghidra-mcp disassembly, the donor source Unk8012C7C8.cpp (class AptValue) and test `bodecomp.match try` by the matcher (about 25 forms) and the reviewer (about 15 forms) (night 4 batch 24, 2026-12-02)
+- Evidence: The target of 0x0010A5C0 tests the flag with `shr ecx,0xf; not cl; test cl,1; jnz`. The donor form `t = getVtblIndex(); return t >= 12 && t <= 19 && (b || !isUndefined());` with getVtblIndex = header & 0x7FFF scores 38.0, and the if-nest forms 40.0. The matcher's form `bool ok = b; if (!ok) ok = bit15(); return ok;` scores 50.0 and gets mov al,[esp+4] right but returns the bit directly. The matcher searched the donor only for 999999 and found Unk8014FD8C.cpp, which is unrelated. This extends F-0251. The target of 0x00210510 has `push ecx; mov [esp],eax; fild [esp]; mov [esp+8],ecx; fild [esp+8]` and spills the first operand to a real stack local. Int, float and double temporaries, a struct, inline sq and len helpers and an a-=c; b-=d form all score 6.1 or lower (0.0 with sqrt((double)(a*a+b*b))). math.h has no include path in try.
+- Next: try a non-inlined helper for the first, as F-0251 says.
+
+## F-0266 0x000AED80 and 0x00163740, 0x00163750 and 0x00163760 are functions that Ghidra lacks
+- Status: open
+- Addresses: 0x000AED50, 0x000AED80, 0x00163730, 0x00163740, 0x00163750, 0x00163760
+- Checked: ghidra-mcp read_memory, get_xrefs_to and disassembly by the matcher and the reviewer (night 4 batch 25, 2026-12-02)
+- Evidence: 0x000AED50 is a 48-byte body, followed by `8b c1 c3` (`mov eax,ecx; ret`) at 0x000AED80 with no references, and its score of 94.1 is 48 of 51 bytes. symbols.txt has no start at 0x000AED80, and the next start is 0x000AED90. 0x00163730 is `xor eax,eax; ret 4` and scores 9.8. After padding it is followed by `ret 4` at 0x00163740, `ret 0xC` at 0x00163750 and `ret 4` at 0x00163760, and symbols.txt jumps from 0x00163730 to 0x00163770. The three are jump targets of the forwarders FUN_001241c0, FUN_00124200 and FUN_00124160 (each `mov ecx,[ecx+0x24]; jmp`), so they are empty methods of the forwarded-to class. Trial sources with extra methods at the addresses stay at 9.8 and 0.0, because the tool measures only the unit-start symbol. The lead did not change the park class unclassified. This extends F-0078, F-0203 and F-0263.
+- Next: create the four functions (tools/create-functions.sh, server stopped), re-split and rematch.
+
+## F-0267 0x00124D70 and 0x0016F0F0 match in plainer forms than the matcher reported
+- Status: confirmed
+- Addresses: 0x00124D70, 0x0016F0F0, 0x00124C40
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 25, 2026-12-02)
+- Evidence: `return (float)((int*)g)[k + i*2 + 0x16] * f[k + i*2 + 0x16];` scores 100.0 for 0x00124D70, and a named `int j = k + i*2 + 0x16` shared by both loads scores 47.1 with 47 bytes against 51. The matcher reported that only the pointer form `int* p = (int*)g + idx; float* q = f + idx;` matches, and that form also matches. For 0x0016F0F0, `stack[count] = cur; count++; node = a->n; cur = node->v44;` scores 100.0 with no extra local, and `cur = a->n->v44` in place of `cur = node->v44` scores 72.2. The matcher said a local n was needed. For 0x00124C40, factoring out `j = k + i*2` scores 54.9.
+- Next: rewrite 0x00124D70 in the plain form.
+
+## F-0268 0x001797E0 is an unreferenced three-byte function that Ghidra lacks
+- Status: open
+- Addresses: 0x001797B0, 0x001797E0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to, read_memory and search_byte_patterns by the matcher and the reviewer (night 4 batch 26, 2026-12-02)
+- Evidence: 0x001797B0 is a 48-byte list append that ends at 0x001797DD with `ret 4`. After padding, `8b 01 c3` (`mov eax,[ecx]; ret`) sits at 0x001797E0. Ghidra has no function there and no reference, and a byte search for the pointer e0 97 17 00 finds no match. The source builds the first 48 bytes exactly, which scores 94.1 of a 51-byte target. Two source forms (a merged tail and an early return) give the same result. No donor was searched. This is the case of F-0078, F-0203 and F-0266.
+- Next: create the function at 0x001797E0 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0269 Batch 26 shapes: an array accessor with a local copy, a flat index and an iterator step back
+- Status: confirmed
+- Addresses: 0x00074450, 0x00074490, 0x000744D0, 0x0012F030, 0x000F56D0, 0x001FEF60
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 26, 2026-12-02)
+- Evidence: The three array finders load [this+off], then [ecx], then `n = ecx ? ecx[-4] : 0`, and loop. They match with `struct Arr { int* d; int size() const { return d ? d[-1] : 0; } int* begin() const { return d; } }`, a member `Arr* a` and `Arr* r = a; n = r->size(); p = r->begin();`. Without the local copy they score 71.2, and `int* p = *a; n = p ? p[-1] : 0;` scores 96.2. 0x0012F030 matches as `s->write(p + (i*4 + j)*4, 4)` in two nested for loops, and `p += 4` in the inner loop and a do while score 82.7. 0x000F56D0 matches as a deque iterator step back, `It t = it; t.dec(); return (*t.cur)->y->v;`, with dec calling set_node(node - 1) when cur == first, and the reviewer's hand-inlined form scored 3.8 and is not a clean test. 0x001FEF60 matches with a bool r and a break, and early returns score 2.0.
+- Revisit when: the compiler flags change.
+
+## F-0270 Batch 27 shapes: bit accessors, a member struct constructor, locals before stores and pair order
+- Status: confirmed
+- Addresses: 0x000E0490, 0x000E0510, 0x00201140, 0x00013CE0, 0x00013D60, 0x00013DD0, 0x0013BE30, 0x001F7B40, 0x001F7E20, 0x001C2D00
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 27, 2026-12-02)
+- Evidence: 0x000E0490 and 0x000E0510 need `bool bit2() const { return (f >> 2) & 1; }` on the element struct, called as `o->t == 1 && o->bit2()`, and the expression written in the condition scores 13.2. 0x00201140 stores four zeros at 0x104 to 0x110 before the rep stos and the store at +0x100. It matches with `struct Q { int f, g, h, i; Q() : f(0), g(0), h(0), i(0) {} }` as the last member and the body `for (k < 0x40) a[k] = 0; e = 0;`. Four plain int members score 7.7 with stores in the body and 50.0 with a mem-init list. The object holds an out-of-line copy of the inline Q constructor, which carries no meaning. The four V3 functions load z, y, x and store x, y, z, and they match with locals rz, ry, rx computed in that order, then stored. Direct stores score 30.2, an inline V3 constructor 2.5 and 7.0. 0x001F7B40 stores a, c, b, d (offsets 0, 4, 2, 6), and in-order stores or an aggregate score 57.7 and a constructor 0.0. A short v[4] result with the order 0, 2, 1, 3 also matches. 0x001F7E20 compares offsets 2, 0, 6, 4 with `if (cond) return true; return false;`, a plain && chain scores 80.0, early returns 32.7 and the natural order 41.8. Both fit two pairs. 0x001C2D00 matches as `v.b[v.size() - 1]` with a Vec member that has an inline size(), and `v.e[-1]` scores 26.9. The copy loops 0x001DB8A0 and 0x001EB1C0 need the count-based loop, and `first != last` scores 9.6. 0x00179740, 0x00180F90 and 0x001881C0 are the same tree node unlink method, in three files with three struct names.
+- Revisit when: a caller shows the real layouts.
+
+## F-0271 Batch 28 shapes: string accessors, a copy helper, a successor walk and a virtual-base method
+- Status: confirmed
+- Addresses: 0x001BD1B0, 0x001BD2C0, 0x001BD410, 0x0004AF40, 0x001DCAF0, 0x001EBAA0, 0x00042A00, 0x000F5320, 0x001AE040, 0x001AE030
+- Checked: test `bodecomp.match try` by the matcher and the reviewer (night 4 batch 28, 2026-12-02)
+- Evidence: 0x001BD1B0, 0x001BD2C0 and 0x001BD410 (find and find_first_not_of on a string) match with `unsigned size() const { return r->n; }`, `const char* c_str() const { return size() ? r->p : 0; }`, `for (i = pos; i < size(); ++i) if (c_str()[i] == c) break;` and `if (i < size()) return i; return -1;`. Plain forms score 3.8 to 63.9, because the compiler duplicates the loop exit tail. The same accessor trick matched 0x0004AF40, where a hand pointer loop scores 7.4 to 74.1. 0x001DCAF0 and 0x001EBAA0 match as `return cp(first, last, d)` with the inline helper of F-0223, and the direct loop scores 14.8 and 7.4. For 0x00042A00 the ternary tails `n->right != p ? p : n` and `n->right == p ? n : p` also score 100.0, so the matcher's claim that the ternary made a cmove is false. 0x000F5320 needs e and *p cached in locals, and the plain form scores 29.1. 0x001AE040 matches as a method of `S : virtual B, virtual V` with `pad[0xB0]; T* t; pad2[0x94]`, a scaffold constructor and `// generated: 0x001AE030` (ADR-0024). It reads a vbptr at this-0x150, calls slot 110 of the second virtual base and slot 11 of a pointer member at this-0x9c. The pad does not scale linearly, because 0x144 gives -0x14c and 0x148 gives -0x154. This extends F-0211.
+- Revisit when: the classes get real layouts.
+
+## F-0272 0x001A5240 and 0x001F00F0 stay open in about seventeen forms
+- Status: open
+- Addresses: 0x001A5240, 0x001F00F0
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the matcher (six and five forms) and the reviewer (six and eleven forms) (night 4 batch 28, 2026-12-02)
+- Evidence: 0x001A5240 lower-cases a string in place with an inline strlen. The target is `mov eax,[ecx]; push esi; lea esi,[eax+1]`, a loop with dl, then a loop that reloads [ecx] each pass and adds 0x20. The best form is a char* walk with `while (n-- > 0)` at 14.5, and the other forms score 0.0 to 4.8. 0x001F00F0 copies dwords and sets end to the new destination. The target is 57 bytes: `sub edi,eax` once, then `mov ebx,[edi+edx]; mov [edx],ebx; add edx,4; sub esi,1; jnz`. A cp helper that returns d stored to end (1.9), a member helper with int*& (1.9), `end = d` before the loop (5.6), an index loop with `end = d + n` (19.4) and a while loop (7.4) do not match. The matcher marked both as register tie without a blurred diff, and the reviewer asked for source shape, which the lead set. A donor search for tolower and strlen found only unrelated code.
+- Next: try a non-inline helper or an iterator-style copy for 0x001F00F0.
+
+## F-0273 The unit of 0x00124ED0 holds a function at 0x00124EE0 that no function starts
+- Status: open
+- Addresses: 0x00124ED0, 0x00124EE0
+- Checked: ghidra-mcp disassemble_function, get_xrefs_to and read_memory by the matcher and the reviewer (night 4 batch 29, 2026-12-02)
+- Evidence: FUN_00124ed0 is 16 bytes and ends in `c2 04 00`. The bytes at 0x00124EE0 are `8b 49 04 80 79 78 00 74 05 32 c0 c2 04 00 ...`: `cmp byte [ecx+0x78],0`, an `& m == m` test, a store of 1 and `ret 4`. Ghidra has no function there and no reference to it. The unit is 55 bytes and the first 16 are equal, so the score is 29.1, and a source with only the first function scores the same. The source of the second function is already in src/game/night4b29/f00124ED0.cpp without an address comment. This is the case of F-0078, F-0203 and F-0266.
+- Next: create the function at 0x00124EE0 (tools/create-functions.sh, server stopped), then rematch.
+
+## F-0274 0x00186910 matches with a pointer walk, and 0x0016A9B0 needs a steering copy
+- Status: confirmed
+- Addresses: 0x00186910, 0x0016A9B0, 0x000E04D0
+- Checked: test `bodecomp.match try` by the second matcher and the reviewer, and the match run after the lead rewrote the source (night 4 batch 29, 2026-12-02)
+- Evidence: 0x00186910 scores 100.0 as `unsigned n = (nbits + 31) >> 5; unsigned* p = d; unsigned* q = o->d; while (n--) { if (*p++ & *q++) return true; } return false;`, and indexed for forms score 3.2 and 9.5 and a do while with a temporary scores 56.4. The first matcher parked it as register tie at 61.8 after one form, and the lead replaced the source. 0x0016A9B0 is a reverse character search with an inline length scan. It matches only with `int k = i; char* q = s + len - 1;` and `q[i - k]`, which equals s[i] and only forces the pointer reduction, so the reviewer failed S1. Eight plainer forms score 1.8 to 27.3, and the donor has no reverse find except an unimplemented lastIndexOf stub in Unk8014FD8C.cpp. The lead parked it as source shape and kept the source. 0x000E04D0 matches with `if (e->kind == 1) { bool b = (e->flags >> 2) & 1; if (b) return e->value; }`, which gives `mov edx,1; shr ebx,2; test dl,bl`. The && form and nested if forms score 12.7.
+- Next: match 0x0016A9B0 with a plain length helper of a string class.
+
+## F-0275 0x001FC180 reads this-0x44 with no null check on this
+- Status: open
+- Addresses: 0x001FC180
+- Checked: ghidra-mcp disassembly and test `bodecomp.match try` by the second matcher (two forms) and the reviewer (nine forms) (night 4 batch 29, 2026-12-02)
+- Evidence: The target begins `mov eax,[ecx-0x44]` with no test of ecx, then falls back to `lea eax,[ecx-0x4c]` with a null check. It converts the node to its virtual base through vbtable[+8] and compares it with the stack argument, and the node chain follows [node+4]. `struct N : virtual X, virtual V { N* next; }` with `H : N, M, W` and `M { N* first; pad[0x40]; }` gives the same loop and a 59-byte build. VC71 adds `test ecx,ecx` before the downcast of this and a cmove for the fallback. The forms with a pointer or reference downcast, a ternary, a free Find(H&, V*) function and reading first through M* or M& score 1.3 to 5.1. The callers are 0x001B5D80 and 0x001FC8A0. No donor class was found.
+- Next: find a class shape where ecx is a base subobject and first is read without a downcast check.
